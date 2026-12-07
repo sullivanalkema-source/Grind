@@ -46,6 +46,11 @@ A personal productivity tracker (like Whoop's strain score, but for productivity
 ## Planned after Stage 6
 - Friends tab (add by username, see friends' daily score): needs accounts + a free backend (e.g. Supabase). Sully chose this as version 2.
 
+## Offline / PWA (Stage 5)
+- sw.js caches every app file (stale-while-revalidate). **Bump `VERSION` in sw.js whenever any app file changes**, and add new files to its FILES list.
+- Icons are generated from icons/icon.svg (PNG sizes 180/192/512 + maskable 512 + favicon 32).
+- iPhone Safari (not installed) shows an install tip; home-screen app storage is separate from Safari's.
+
 ## Tests
 - `node tests/scoring.test.js`, or open `tests/index.html` in a browser.
 - Run them after any change to config.js, dates.js or scoring.js.

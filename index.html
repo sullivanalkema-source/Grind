@@ -13,6 +13,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a0b0d">
   <title>Grind Score</title>
+
+  <!-- Makes this an installable app (a "Progressive Web App") -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/favicon-32.png">
+  <!-- iPhone-specific: home-screen icon, full screen with no Safari bars,
+       status bar (time, battery) drawn over our dark background, and the
+       name under the icon. -->
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Grind">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -53,6 +65,16 @@
       <div class="score-details">
         <div id="raw-points" class="raw"></div>
         <div id="breakdown" class="breakdown muted"></div>
+      </div>
+
+      <!-- Shown only in iPhone Safari (not the home-screen app). See app.js. -->
+      <div class="install-tip" id="install-tip" hidden>
+        <div>
+          <strong>Add Grind to your Home Screen</strong>
+          Tap <span class="share-glyph" aria-label="Share">⬆︎</span> Share, then “Add to Home Screen.”
+          Log only from the app: Safari keeps its own separate data.
+        </div>
+        <button type="button" class="text-btn" id="install-tip-close" aria-label="Dismiss">✕</button>
       </div>
 
       <button class="primary-btn" id="log-btn">Log an activity</button>

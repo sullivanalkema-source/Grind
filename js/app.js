@@ -65,6 +65,39 @@ const GrindApp = (function () {
     });
   }
 
+  /* ---------------- Offline + install ---------------- */
+
+  // Turn on the service worker (sw.js) so the app works offline.
+  // Only possible when the app is served from a website (http/https),
+  // not when you double-click index.html on a laptop.
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => { /* offline mode unavailable; the app still works */ });
+    });
+  }
+
+  // Ask the browser to treat our saved data as important so it's less
+  // likely to be cleared when the phone runs low on space.
+  if (navigator.storage && navigator.storage.persist) {
+    navigator.storage.persist().catch(() => {});
+  }
+
+  // On iPhone Safari (not the installed app), show a tip to add it to
+  // the Home Screen. navigator.standalone is true inside the installed app.
+  (function installTip() {
+    const tip = document.getElementById('install-tip');
+    const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    const installed = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+    let dismissed = false;
+    try { dismissed = localStorage.getItem('grindscore.tipDismissed') === '1'; } catch (e) {}
+    if (!tip || !isIOS || installed || dismissed) return;
+    tip.hidden = false;
+    document.getElementById('install-tip-close').addEventListener('click', () => {
+      tip.hidden = true;
+      try { localStorage.setItem('grindscore.tipDismissed', '1'); } catch (e) {}
+    });
+  })();
+
   /* ---------------- Toast ----------------
      A small message that pops up at the bottom for 2.5 seconds,
      e.g. "Backup saved".                                            */
