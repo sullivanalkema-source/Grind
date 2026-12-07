@@ -193,6 +193,118 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .raw { font-weight: 700; }
 .breakdown { font-size: 15px; }
 
+/* ---------------- Streak flame ---------------- */
+
+.streak-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  margin-bottom: 6px;
+  padding: 4px 12px 4px 8px;
+  border-radius: 999px;
+  background: rgba(255, 122, 69, 0.14);
+  color: #ff8a4c;
+  font-family: var(--font-display);
+  font-size: 17px; font-weight: 800; letter-spacing: 0.01em;
+}
+.streak-pill .act-icon { width: 18px; height: 18px; fill: rgba(255, 138, 76, 0.35); }
+.streak-pill small { font-family: var(--font-body); font-size: 13px; font-weight: 600; opacity: 0.8; margin-left: 4px; }
+.streak-pill.hot { background: rgba(255, 122, 69, 0.22); box-shadow: 0 0 14px rgba(255, 122, 69, 0.35); }
+
+/* ---------------- Action row: Log + timer ---------------- */
+
+.action-row { display: flex; gap: 10px; }
+.action-row .primary-btn { flex: 1; }
+.timer-btn {
+  flex: none; width: 56px; min-height: 56px;
+  border: 0; border-radius: var(--radius);
+  background: var(--surface-2); color: var(--ink);
+  display: grid; place-items: center;
+}
+.timer-btn .act-icon { width: 26px; height: 26px; }
+.timer-help { margin: 0 0 14px; font-size: 14px; }
+
+/* Running timer */
+.timer-card {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 12px; padding: 12px 8px 12px 14px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--act, var(--accent)) 60%, transparent);
+}
+.timer-main { flex: 1; min-width: 0; }
+.timer-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.timer-time { font-family: var(--font-display); font-size: 32px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.timer-stop {
+  min-height: 48px; padding: 0 20px;
+  border: 0; border-radius: 14px;
+  background: var(--danger); color: #fff;
+  font-family: var(--font-display); font-size: 18px; font-weight: 800;
+}
+.timer-card .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); margin-right: 6px; animation: blink 1.2s infinite; }
+@keyframes blink { 50% { opacity: 0.2; } }
+
+/* ---------------- Monday recap ---------------- */
+
+.recap-card {
+  position: relative;
+  margin-bottom: 12px; padding: 14px 16px;
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--ring, var(--accent)) 18%, var(--surface)), var(--surface) 70%);
+}
+.recap-card h3 { margin: 0; font-size: 13px; font-weight: 700; color: var(--muted); }
+.recap-score { font-family: var(--font-display); font-size: 40px; font-weight: 800; line-height: 1.05; color: var(--ring, var(--ink)); }
+.recap-lines { display: grid; gap: 2px; font-size: 14px; }
+.recap-lines b { font-weight: 700; }
+.recap-close { position: absolute; top: 4px; right: 4px; }
+.recap-card.red      { --ring: var(--c-red); }
+.recap-card.orange   { --ring: var(--c-orange); }
+.recap-card.green    { --ring: var(--c-green); }
+.recap-card.standout { --ring: var(--c-standout); }
+
+/* ---------------- 100% celebration ---------------- */
+
+.ring-wrap.celebrate .ring-caption { opacity: 0; transition: opacity 0.2s; } /* make room for the banner */
+.ring-wrap.celebrate .ring { animation: ring-pulse 0.9s cubic-bezier(.2, .9, .3, 1.4); }
+@keyframes ring-pulse { 0% { scale: 1; } 30% { scale: 1.08; } 100% { scale: 1; } }
+.spark {
+  position: absolute; left: 50%; top: 50%;
+  width: var(--size, 8px); height: var(--size, 8px);
+  margin: calc(var(--size, 8px) / -2);
+  border-radius: 50%;
+  background: var(--color);
+  box-shadow: 0 0 8px var(--color);
+  pointer-events: none;
+  animation: spark 1.1s cubic-bezier(.1, .7, .3, 1) forwards;
+}
+@keyframes spark {
+  0%   { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+}
+.celebrate-banner {
+  position: absolute; left: 50%; bottom: 32%; transform: translateX(-50%); /* inside the ring, where the caption sits */
+  font-family: var(--font-display); font-weight: 800; font-size: 18px; letter-spacing: 0.04em;
+  color: var(--accent-hot); text-shadow: 0 0 12px var(--accent);
+  white-space: nowrap;
+  animation: banner 2.2s ease forwards;
+}
+@keyframes banner { 0% { opacity: 0; transform: translate(-50%, 8px); } 15%, 75% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
+
+/* ---------------- Badges (Stats) ---------------- */
+
+.badge-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 6px; margin-top: 12px; }
+.badge-item { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 0; border: 0; background: none; color: inherit; }
+.medal {
+  width: 54px; height: 54px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: radial-gradient(circle at 35% 30%, #ffe08a, #f5a524 55%, #9a5b00);
+  box-shadow: 0 0 0 3px rgba(255, 210, 63, 0.25), 0 4px 14px rgba(245, 165, 36, 0.35);
+  color: #3a2000;
+}
+.medal .act-icon { width: 26px; height: 26px; stroke-width: 2.2; }
+.badge-item.locked .medal { background: var(--surface-2); box-shadow: none; color: #4a515b; }
+.badge-name { font-family: var(--font-display); font-weight: 800; font-size: 14px; line-height: 1.1; }
+.badge-sub { font-size: 11px; color: var(--muted); line-height: 1.2; }
+.badge-item.locked .badge-name { color: var(--muted); }
+
 /* ---------------- Install tip (iPhone Safari only) ---------------- */
 
 .install-tip {

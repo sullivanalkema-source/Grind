@@ -45,6 +45,11 @@
     $('raw-points').textContent = raw > 0 ? GrindApp.formatPoints(raw) + ' raw points' : '';
     $('breakdown').textContent = S.breakdown(dayEntries).map(c => c.label + ' ' + GrindApp.formatPoints(c.points)).join(' · ');
 
+    // --- Streak flame + Monday recap (only when looking at today) ---
+    renderStreak(byDate, today, key === today);
+    renderRecap(byDate, today, key === today);
+    renderTimer();
+
     // --- Activity list ---
     $('list-title').textContent = (key === today ? "Today's" : $('day-label').textContent + "'s") + ' activities';
     const list = $('entry-list');
@@ -382,12 +387,14 @@
     }
 
     const fields = { date, type: selectedType, amount, note: $('note').value.trim() };
+    const before = snapshot();
     if (editingId) GrindStorage.updateEntry(editingId, fields);
     else GrindStorage.addEntry(fields);
 
     closeSheet();
     viewKey = date === D.todayKey() ? null : date; // jump to the day you just logged
     render();
+    cheer(before);
   });
 
   $('delete-btn').addEventListener('click', async () => {
@@ -409,6 +416,221 @@
   $('log-btn').addEventListener('click', () => openSheet(null));
   $('cancel-btn').addEventListener('click', closeSheet);
   $('sheet-backdrop').addEventListener('click', closeSheet);
+
+  /* ================= STREAK FLAME ================= */
+
+  // "🔥 4-day streak". If today hasn't hit 100% yet, it nudges you to
+  // keep the streak alive instead.
+  function renderStreak(byDate, today, isToday) {
+    const pill = $('streak-pill');
+    const streak = isToday ? S.currentStreak(byDate, today) : 0;
+    pill.hidden = streak === 0;
+    if (!streak) return;
+    const todayDone = S.isStreakDay(S.scoreOn(byDate, today));
+    pill.classList.toggle('hot', todayDone);
+    pill.innerHTML = GrindIcons.named('flame');
+    pill.append(streak + '-day streak');
+    if (!todayDone) {
+      const small = document.createElement('small');
+      small.textContent = 'hit 100 today to keep it';
+      pill.appendChild(small);
+    }
+  }
+
+  /* ================= MONDAY RECAP ================= */
+
+  // Monday to Wednesday, a card sums up last week until you close it.
+  const RECAP_KEY = 'grindscore.recapDismissed';
+  function renderRecap(byDate, today, isToday) {
+    const card = $('recap-card');
+    const lastMonday = D.addDays(D.mondayOf(today), -7);
+    const dayOfWeek = (D.fromKey(today).getDay() + 6) % 7; // Mon=0 ... Sun=6
+    let dismissed = null;
+    try { dismissed = localStorage.getItem(RECAP_KEY); } catch (e) {}
+    const week = S.weekSummary(byDate, lastMonday, today);
+    if (!isToday || dayOfWeek > 2 || !week || dismissed === lastMonday) { card.hidden = true; return; }
+
+    const prev = S.weekSummary(byDate, D.addDays(lastMonday, -7), today);
+    const best = week.days.reduce((a, b) => (b.score > a.score ? b : a), week.days[0]);
+    const badgesThatWeek = S.badges(GrindStorage.entries(), today)
+      .filter(b => b.earned && b.date >= lastMonday && b.date <= D.addDays(lastMonday, 6));
+
+    card.className = 'recap-card ' + S.colorFor(week.score);
+    card.innerHTML = '';
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'text-btn recap-close';
+    close.setAttribute('aria-label', 'Close recap');
+    close.textContent = '✕';
+    close.addEventListener('click', () => {
+      try { localStorage.setItem(RECAP_KEY, lastMonday); } catch (e) {}
+      card.hidden = true;
+    });
+    const h = document.createElement('h3');
+    h.textContent = 'Last week · ' + D.fromKey(lastMonday).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' – ' +
+      D.fromKey(D.addDays(lastMonday, 6)).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    const big = document.createElement('div');
+    big.className = 'recap-score';
+    big.textContent = S.display(week.score) + '%';
+    const lines = document.createElement('div');
+    lines.className = 'recap-lines';
+    const line = (label, value) => {
+      const d = document.createElement('div');
+      const b = document.createElement('b');
+      b.textContent = value;
+      d.append(label + ' ', b);
+      lines.appendChild(d);
+    };
+    if (best && best.score > 0) line('Best day:', D.fromKey(best.date).toLocaleDateString(undefined, { weekday: 'long' }) + ', ' + S.display(best.score) + '%');
+    if (prev) {
+      const diff = S.display(week.score) - S.display(prev.score);
+      line('Vs. the week before:', (diff >= 0 ? '▲ ' : '▼ ') + Math.abs(diff) + ' points');
+    }
+    if (badgesThatWeek.length) line('Badges earned:', badgesThatWeek.map(b => b.name).join(', '));
+    card.append(close, h, big, lines);
+    card.hidden = false;
+  }
+
+  /* ================= STUDY TIMER ================= */
+
+  $('timer-btn').innerHTML = GrindIcons.named('stopwatch');
+
+  // Start sheet: one button per timeable activity (from config.js).
+  GRIND_CONFIG.timerActivities.forEach(id => {
+    const a = S.getActivity(id);
+    if (!a) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'type-btn';
+    b.style.setProperty('--act', a.color || 'currentColor');
+    b.innerHTML = GrindIcons.forActivity(a);
+    b.append(a.label);
+    b.addEventListener('click', () => {
+      GrindStorage.setTimer({ type: id, startedAt: new Date().toISOString() });
+      closeTimerSheet();
+      viewKey = null; // jump to today
+      render();
+    });
+    $('timer-types').appendChild(b);
+  });
+
+  function openTimerSheet() { $('timer-sheet').hidden = false; $('timer-backdrop').hidden = false; }
+  function closeTimerSheet() { $('timer-sheet').hidden = true; $('timer-backdrop').hidden = true; }
+  $('timer-btn').addEventListener('click', openTimerSheet);
+  $('timer-sheet-close').addEventListener('click', closeTimerSheet);
+  $('timer-backdrop').addEventListener('click', closeTimerSheet);
+
+  // "1:05:09" or "4:09"
+  function clock(ms) {
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+    const two = n => String(n).padStart(2, '0');
+    return h ? h + ':' + two(m) + ':' + two(s) : m + ':' + two(s);
+  }
+
+  let tickHandle = null;
+  function renderTimer() {
+    const timer = GrindStorage.getTimer();
+    const card = $('timer-card');
+    clearInterval(tickHandle);
+    card.hidden = !timer;
+    $('timer-btn').hidden = !!timer; // one timer at a time
+    if (!timer) return;
+    const a = S.getActivity(timer.type);
+    card.style.setProperty('--act', (a && a.color) || 'var(--accent)');
+    $('timer-badge').innerHTML = '';
+    $('timer-badge').appendChild(GrindIcons.badge(a));
+    $('timer-label').innerHTML = '<span class="live-dot"></span>';
+    $('timer-label').append((a ? a.label : 'Timer') + ' · started ' +
+      new Date(timer.startedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }));
+    const tick = () => { $('timer-time').textContent = clock(Date.now() - new Date(timer.startedAt).getTime()); };
+    tick();
+    tickHandle = setInterval(tick, 1000);
+  }
+
+  // Stop: log the minutes on the day the timer started.
+  $('timer-stop').addEventListener('click', async () => {
+    const timer = GrindStorage.getTimer();
+    if (!timer) return renderTimer();
+    const minutes = Math.round((Date.now() - new Date(timer.startedAt).getTime()) / 60000);
+    if (minutes < 1) {
+      GrindStorage.setTimer(null);
+      renderTimer();
+      GrindApp.toast('Under a minute, so nothing was logged');
+      return;
+    }
+    const check = S.validateAmount(timer.type, minutes);
+    if (check.warning) {
+      const sure = await GrindApp.confirmBox({ title: 'Long timer', body: check.warning + ' (Did you forget to stop it?)', okText: 'Log it' });
+      if (!sure) return;
+    }
+    const before = snapshot();
+    const date = D.toKey(new Date(timer.startedAt));
+    GrindStorage.addEntry({ date, type: timer.type, amount: minutes, note: 'Timer' });
+    GrindStorage.setTimer(null);
+    viewKey = date === D.todayKey() ? null : date;
+    render();
+    GrindApp.toast('Logged ' + GrindApp.formatMinutes(minutes) + ' of ' + S.getActivity(timer.type).label);
+    cheer(before);
+  });
+
+  $('timer-discard').addEventListener('click', async () => {
+    const sure = await GrindApp.confirmBox({ title: 'Discard this timer?', body: 'The time won\'t be logged.', okText: 'Discard', danger: true });
+    if (!sure) return;
+    GrindStorage.setTimer(null);
+    renderTimer();
+  });
+
+  /* ================= CELEBRATIONS ================= */
+
+  // What things looked like before a save, to compare after.
+  function snapshot() {
+    const entries = GrindStorage.entries();
+    return {
+      today: S.display(S.dayScore(entries.filter(e => e.date === D.todayKey()))),
+      badges: new Set(S.badges(entries, D.todayKey()).filter(b => b.earned).map(b => b.id)),
+    };
+  }
+
+  // After a save: burst if today just crossed 100%, and announce new badges.
+  function cheer(before) {
+    const after = snapshot();
+    const threshold = GRIND_CONFIG.dailyThreshold;
+    if (before.today < threshold && after.today >= threshold && !viewKey) celebrate('100%. Full send.');
+    const fresh = S.badges(GrindStorage.entries(), D.todayKey()).filter(b => b.earned && !before.badges.has(b.id));
+    if (fresh.length) {
+      setTimeout(() => GrindApp.toast('Badge unlocked: ' + fresh.map(b => b.name).join(', ')), 1200);
+    }
+  }
+
+  // The burst: the ring pulses and sparks fly out from the center.
+  function celebrate(text) {
+    const wrap = document.querySelector('.ring-wrap');
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { GrindApp.toast(text); return; }
+    wrap.classList.remove('celebrate');
+    void wrap.offsetWidth; // restart the animation if it's already played
+    wrap.classList.add('celebrate');
+    const colors = ['#1fb6ff', '#b5f4ff', '#ffffff', '#3ee08a', '#ffd23f'];
+    for (let i = 0; i < 36; i++) {
+      const spark = document.createElement('span');
+      spark.className = 'spark';
+      const angle = (i / 36) * Math.PI * 2 + Math.random() * 0.3;
+      const dist = 120 + Math.random() * 90;
+      spark.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+      spark.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+      spark.style.setProperty('--size', 4 + Math.random() * 7 + 'px');
+      spark.style.setProperty('--color', colors[i % colors.length]);
+      spark.style.animationDelay = Math.random() * 0.15 + 's';
+      wrap.appendChild(spark);
+      setTimeout(() => spark.remove(), 1400);
+    }
+    const banner = document.createElement('div');
+    banner.className = 'celebrate-banner';
+    banner.textContent = text;
+    wrap.appendChild(banner);
+    setTimeout(() => { banner.remove(); wrap.classList.remove('celebrate'); }, 2300);
+    if (navigator.vibrate) navigator.vibrate([30, 40, 60]); // buzz on phones that allow it
+  }
 
   /* ---------------- Start ---------------- */
 

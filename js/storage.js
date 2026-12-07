@@ -136,6 +136,20 @@ const GrindStorage = (function () {
     save();
   }
 
+  /* ---------------- Study timer ----------------
+     A running timer is just { type, startedAt } saved on the phone, so
+     it keeps counting even if you close the app.                    */
+  const TIMER_KEY = 'grindscore.timer';
+  function getTimer() {
+    try { return JSON.parse(localStorage.getItem(TIMER_KEY)); } catch (e) { return null; }
+  }
+  function setTimer(timer) {
+    try {
+      if (timer) localStorage.setItem(TIMER_KEY, JSON.stringify(timer));
+      else localStorage.removeItem(TIMER_KEY);
+    } catch (e) {}
+  }
+
   // True if data is actually being saved to the device.
   function isAvailable() {
     load();
@@ -144,6 +158,6 @@ const GrindStorage = (function () {
 
   return {
     load, save, entries, addEntry, updateEntry, deleteEntry, isAvailable, normalize, emptyData, KEY,
-    exportText, markBackedUp, parseBackup, replaceAll, resetAll,
+    exportText, markBackedUp, parseBackup, replaceAll, resetAll, getTimer, setTimer,
   };
 })();

@@ -21,6 +21,15 @@ const GrindIcons = (function () {
     shoe: '<path d="M3 16.5V12l3-1 2.5-4 3 1.5-1 2.5 4 2 6 1.5a2 2 0 0 1 1.5 2v1H3z"/><path d="M3 19.5h18.5"/><path d="M11 13l1-1.5M13.5 14l1-1.5"/>',
     // Reading: an open book
     book: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/>',
+    // --- Badges, streak and timer ---
+    flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+    bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+    crown: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/><path d="M5 19h14"/>',
+    flame: '<path d="M12 22c4 0 7-2.8 7-7 0-3.5-2.5-6-4-8.5-.5 2-1.5 3-3 3.5C12.5 7 11 4 8.5 2 8.8 5.5 5 8.5 5 15c0 4.2 3 7 7 7z"/><path d="M12 22c-1.7 0-3-1.3-3-3.2 0-1.8 1.4-2.8 3-4.8 1.6 2 3 3 3 4.8 0 1.9-1.3 3.2-3 3.2z"/>',
+    calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="M9 15l2 2 4-4"/>',
+    stopwatch: '<circle cx="12" cy="14" r="7.5"/><path d="M12 14V10.5M10 2.5h4M18.5 6.5l1.5-1.5"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+
     // Fallback for activities without an icon
     dot: '<circle cx="12" cy="12" r="4"/>',
   };
@@ -40,5 +49,10 @@ const GrindIcons = (function () {
     return span;
   }
 
-  return { forActivity, badge };
+  // Any icon by name (used for badges, the streak flame and the timer).
+  function named(name, className = 'act-icon') {
+    return '<svg class="' + className + '" viewBox="0 0 24 24" aria-hidden="true">' + (shapes[name] || shapes.dot) + '</svg>';
+  }
+
+  return { forActivity, badge, named };
 })();

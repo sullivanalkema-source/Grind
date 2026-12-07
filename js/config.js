@@ -121,6 +121,39 @@ const GRIND_CONFIG = {
     { label: 'Last 3 months', days: 90 },
     { label: 'All time',      days: null },
   ],
+
+
+  /* ---------------- Badges ----------------
+     Milestones you unlock once, forever. Each has a `kind`:
+       'dayScore'    -> any single day reaching `min`%
+       'streak'      -> a streak of `days` days at 100%+
+       'weekScore'   -> any FINISHED week reaching `min`%
+       'hours'       -> total hours in a category (e.g. work) reaching `hours`
+       'total'       -> total amount of one activity reaching `amount`
+                        (miles for run, lifts for gym, pages for reading)
+       'logs'        -> number of days you've logged anything reaching `days`
+     `icon` is a picture name from js/icons.js.                         */
+  badges: [
+    { id: 'day-one',     name: 'Day One',        desc: 'Log your first activity',     kind: 'logs',      days: 1,    icon: 'flag' },
+    { id: 'full-send',   name: 'Full Send',      desc: 'Hit 100% in a day',           kind: 'dayScore',  min: 100,   icon: 'bolt' },
+    { id: 'over-top',    name: 'Over the Top',   desc: 'Hit 125% in a day',           kind: 'dayScore',  min: 125,   icon: 'bolt' },
+    { id: 'beast-mode',  name: 'Beast Mode',     desc: 'Hit 150% in a day',           kind: 'dayScore',  min: 150,   icon: 'crown' },
+    { id: 'streak-3',    name: 'Heating Up',     desc: '3-day streak at 100%+',       kind: 'streak',    days: 3,    icon: 'flame' },
+    { id: 'streak-7',    name: 'On Fire',        desc: '7-day streak at 100%+',       kind: 'streak',    days: 7,    icon: 'flame' },
+    { id: 'streak-30',   name: 'Unstoppable',    desc: '30-day streak at 100%+',      kind: 'streak',    days: 30,   icon: 'flame' },
+    { id: 'strong-week', name: 'Strong Week',    desc: 'Finish a week at 90%+',       kind: 'weekScore', min: 90,    icon: 'calendar' },
+    { id: 'perfect-week',name: 'Perfect Week',   desc: 'Finish a week at 100%+',      kind: 'weekScore', min: 100,   icon: 'crown' },
+    { id: 'grinder-100', name: 'Century',        desc: '100 hours of work',           kind: 'hours',     category: 'work', hours: 100, icon: 'bulb' },
+    { id: 'miles-100',   name: '100 Miles',      desc: 'Run 100 miles total',         kind: 'total',     activity: 'run', amount: 100,  icon: 'shoe' },
+    { id: 'iron-50',     name: 'Iron 50',        desc: '50 gym lifts',                kind: 'total',     activity: 'gym', amount: 50,   icon: 'dumbbell' },
+    { id: 'bookworm',    name: 'Bookworm',       desc: 'Read 1,000 pages',            kind: 'total',     activity: 'reading', amount: 1000, icon: 'book' },
+    { id: 'regular',     name: 'Regular',        desc: 'Log on 30 different days',    kind: 'logs',      days: 30,   icon: 'calendar' },
+  ],
+
+
+  /* ---------------- Study timer ----------------
+     Activities you can time with the Start/Stop timer (must be 'time' unit). */
+  timerActivities: ['study', 'homework', 'act'],
 };
 
 // Lets the automated tests (which run outside a browser) read this file.

@@ -275,6 +275,52 @@ const GrindScoring = (function () {
   }
 
 
+  /* ---------------- Badges ---------------- */
+
+  // Walks through every day from your first log to today, keeping
+  // running totals, and records the FIRST day each badge's goal was met.
+  // Returns every badge from config with { earned: true/false, date }.
+  // (Rounded scores are used, to match what you see on screen.)
+  function badges(entries, todayKey) {
+    const byDate = groupByDate(entries);
+    const first = firstLogDate(byDate);
+    const earned = {}; // badge id -> date earned
+    const earn = (b, date) => { if (!earned[b.id]) earned[b.id] = date; };
+
+    if (first) {
+      const totals = {};      // activity id -> total amount
+      const catMinutes = {};  // category id -> total minutes
+      let streak = 0, loggedDays = 0;
+
+      for (let day = first; day <= todayKey; day = Dates.addDays(day, 1)) {
+        const dayEntries = byDate[day] || [];
+        for (const e of dayEntries) {
+          totals[e.type] = (totals[e.type] || 0) + (Number(e.amount) || 0);
+          const a = getActivity(e.type);
+          if (a && a.unit === 'time') catMinutes[a.category] = (catMinutes[a.category] || 0) + (Number(e.amount) || 0);
+        }
+        if (dayEntries.length) loggedDays++;
+        const score = display(dayScore(dayEntries));
+        streak = isStreakDay(score) ? streak + 1 : 0;
+
+        // A week counts once it's finished: check on each Sunday that's over.
+        const isSunday = Dates.mondayOf(day) === Dates.addDays(day, -6);
+        const week = isSunday && day < todayKey ? weekSummary(byDate, Dates.mondayOf(day), todayKey) : null;
+
+        for (const b of config.badges) {
+          if (b.kind === 'dayScore'  && score >= b.min) earn(b, day);
+          if (b.kind === 'streak'    && streak >= b.days) earn(b, day);
+          if (b.kind === 'logs'      && loggedDays >= b.days) earn(b, day);
+          if (b.kind === 'total'     && (totals[b.activity] || 0) >= b.amount) earn(b, day);
+          if (b.kind === 'hours'     && (catMinutes[b.category] || 0) / 60 >= b.hours) earn(b, day);
+          if (b.kind === 'weekScore' && week && display(week.score) >= b.min) earn(b, day);
+        }
+      }
+    }
+    return config.badges.map(b => Object.assign({}, b, { earned: !!earned[b.id], date: earned[b.id] || null }));
+  }
+
+
   /* ---------------- Input checking ---------------- */
 
   // Checks an amount before it's saved.
@@ -314,7 +360,7 @@ const GrindScoring = (function () {
     weekScoreFromDays, weekSummary,
     colorFor,
     isStreakDay, currentStreak, longestStreak, bestDay, bestWeek,
-    totalHours, totalMiles, totalAmount, pointsByActivity,
+    totalHours, totalMiles, totalAmount, pointsByActivity, badges,
     validateAmount,
   };
 })();

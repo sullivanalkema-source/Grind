@@ -68,8 +68,24 @@
       </div>
 
       <div class="score-details">
+        <!-- Streak flame: "4-day streak" (hidden when there's no streak) -->
+        <div id="streak-pill" class="streak-pill" hidden></div>
         <div id="raw-points" class="raw"></div>
         <div id="breakdown" class="breakdown muted"></div>
+      </div>
+
+      <!-- Monday recap: last week's results, shown Mon–Wed until dismissed -->
+      <div class="recap-card" id="recap-card" hidden></div>
+
+      <!-- Running study timer (hidden unless a timer is going) -->
+      <div class="timer-card" id="timer-card" hidden>
+        <span id="timer-badge"></span>
+        <div class="timer-main">
+          <div class="timer-label" id="timer-label">Studying</div>
+          <div class="timer-time" id="timer-time">0:00</div>
+        </div>
+        <button type="button" class="timer-stop" id="timer-stop">Stop</button>
+        <button type="button" class="text-btn" id="timer-discard" aria-label="Discard timer">✕</button>
       </div>
 
       <!-- Shown only in iPhone Safari (not the home-screen app). See app.js. -->
@@ -82,7 +98,11 @@
         <button type="button" class="text-btn" id="install-tip-close" aria-label="Dismiss">✕</button>
       </div>
 
-      <button class="primary-btn" id="log-btn">Log an activity</button>
+      <div class="action-row">
+        <button class="primary-btn" id="log-btn">Log an activity</button>
+        <!-- Start a study timer -->
+        <button class="timer-btn" id="timer-btn" aria-label="Start a timer"></button>
+      </div>
 
       <h2 class="list-title" id="list-title">Today's activities</h2>
       <ul id="entry-list" class="entry-list"></ul>
@@ -184,6 +204,16 @@
       <button type="button" class="text-btn" id="cancel-btn">Cancel</button>
     </div>
   </form>
+
+  <!-- ===================== START TIMER SHEET ===================== -->
+  <div class="backdrop" id="timer-backdrop" hidden></div>
+  <div class="sheet" id="timer-sheet" hidden>
+    <div class="sheet-handle"></div>
+    <h2>Start a timer</h2>
+    <p class="muted timer-help">Tap Stop when you're done and the time gets logged for you. It keeps counting even if you close the app.</p>
+    <div class="type-grid" id="timer-types"></div>
+    <div class="sheet-actions"><button type="button" class="text-btn" id="timer-sheet-close">Cancel</button></div>
+  </div>
 
   <!-- ===================== DAY DETAIL SHEET (from Calendar) ===================== -->
   <div class="backdrop" id="day-backdrop" hidden></div>

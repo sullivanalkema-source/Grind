@@ -45,6 +45,13 @@ A personal productivity tracker (like Whoop's strain score, but for productivity
 - Log form date defaults to the day being viewed.
 - Extras: "Last backup N days ago" in Settings (red after 7 days); warn that iOS home-screen app storage is separate from Safari's.
 
+## Extra features (added before Stage 6, Sully's picks)
+- Study timer: start/stop on Today, saved as { type, startedAt } in localStorage key grindscore.timer; logs minutes on the start date. Timeable activities in config `timerActivities`.
+- Badges: defined in config `badges` (kinds: dayScore, streak, weekScore, hours, total, logs); computed by scoring.badges() with earned dates. Shown on Stats; toast on unlock.
+- Monday recap card on Today (Mon–Wed, dismissible per week).
+- 100% celebration (ring pulse + sparks + banner) when today crosses 100 after a save.
+- Streak flame pill under the ring on Today.
+
 ## Planned after Stage 6
 - Friends tab (add by username, see friends' daily score): needs accounts + a free backend (e.g. Supabase). Sully chose this as version 2.
 

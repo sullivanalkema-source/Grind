@@ -361,6 +361,46 @@
     equal(S.pointsByActivity([]).length, 0);
   });
 
+  /* ================= BADGES ================= */
+
+  test('Badges: nothing logged = nothing earned', () => {
+    equal(S.badges([], day).filter(b => b.earned).length, 0);
+  });
+
+  test('Badges: first log, 100% day, 125% day, with the date earned', () => {
+    const entries = [...pointsDay(50, '2026-12-01'), ...pointsDay(100, '2026-12-02'), ...pointsDay(160, '2026-12-04')];
+    const b = Object.fromEntries(S.badges(entries, '2026-12-05').map(x => [x.id, x]));
+    equal(b['day-one'].date, '2026-12-01');
+    equal(b['full-send'].date, '2026-12-02');
+    equal(b['over-top'].date, '2026-12-04');  // 160 raw -> 130%
+    equal(b['beast-mode'].earned, false);
+  });
+
+  test('Badges: 3-day streak earned on the 3rd day in a row at 100%+', () => {
+    const entries = ['2026-12-01', '2026-12-02', '2026-12-04', '2026-12-05', '2026-12-06'].flatMap(d => pointsDay(100, d));
+    const b = S.badges(entries, '2026-12-07').find(x => x.id === 'streak-3');
+    equal(b.date, '2026-12-06');
+  });
+
+  test('Badges: totals (100 miles, 50 lifts, 1000 pages, 100 work hours)', () => {
+    const entries = [];
+    for (let i = 0; i < 50; i++) {
+      const d = D.addDays('2026-10-01', i);
+      entries.push(run(2, d), gym(d), read(20, d), work(120, d));
+    }
+    const b = Object.fromEntries(S.badges(entries, '2026-12-31').map(x => [x.id, x]));
+    equal(b['miles-100'].date, D.addDays('2026-10-01', 49));
+    equal(b['iron-50'].date, D.addDays('2026-10-01', 49));
+    equal(b['bookworm'].date, D.addDays('2026-10-01', 49));
+    equal(b['grinder-100'].date, D.addDays('2026-10-01', 49));
+  });
+
+  test('Badges: week badges only count finished weeks', () => {
+    const entries = D.weekDays('2026-11-30').flatMap(d => pointsDay(100, d)); // Mon–Sun all 100
+    equal(S.badges(entries, '2026-12-06').find(x => x.id === 'perfect-week').earned, false); // Sunday not over
+    equal(S.badges(entries, '2026-12-07').find(x => x.id === 'perfect-week').date, '2026-12-06');
+  });
+
   /* ================= INPUT CHECKING ================= */
 
   test('Blank, zero, negative and non-number amounts are rejected', () => {
