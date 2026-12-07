@@ -266,6 +266,6 @@
     renderDifficulty();
     renderActivities();
   }
-  // Redraw whenever Settings opens (the gear on Stats).
+  // Redraw whenever Settings opens (the gear, top-right on every tab).
   $('settings-btn').addEventListener('click', () => { closeAddForm(); renderAll(); });
 })();

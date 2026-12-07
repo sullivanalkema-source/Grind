@@ -83,6 +83,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 /* ---------------- Page layout ---------------- */
 
 #app {
+  position: relative;          /* lets the settings gear sit in its top-right corner */
   max-width: 520px;           /* keeps it phone-shaped on a laptop */
   margin: 0 auto;
   padding: calc(var(--safe-top) + 8px) 16px calc(var(--tabbar-h) + var(--safe-bottom) + 24px);
@@ -116,6 +117,17 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 }
 .icon-btn svg { width: 22px; height: 22px; }
 .icon-btn:disabled { opacity: 0.25; cursor: default; }
+
+/* Settings gear: same spot on every tab. Headers leave room for it. */
+.corner-gear {
+  position: absolute; z-index: 5;
+  top: calc(var(--safe-top) + 8px); right: 16px;
+  width: 48px; height: 48px; color: var(--muted);
+}
+.corner-gear svg { width: 21px; height: 21px; }
+.corner-gear:active { color: var(--ink); }
+.day-nav { margin-right: 56px; } /* Today + Calendar: arrows sit left of the gear */
+.page-head { min-height: 48px; padding-right: 56px; }
 
 /* ---------------- Score ring ---------------- */
 

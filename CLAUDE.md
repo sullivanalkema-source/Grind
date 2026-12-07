@@ -58,6 +58,7 @@ A personal productivity tracker (like Whoop's strain score, but for productivity
 - Small wins on by default: Make bed, Clean room, Up before 7 AM. Others have defaultOff (settings.shown turns them on). Small wins: unit 'check', category 'life', one tap on Today, all capped at smallWinsCap (10%, editable). Not scaled by difficulty.
 - Add your own (Settings): saved in data.settings.customActivities (id c_xxx); removing archives it so history keeps points. Hidden activities leave the log form/Timer but still score.
 - Log form: 4 quick times (30m, 1h, 1h30, 2h), a big Custom button that opens alarm-clock wheels (hours 0–12, minutes 0–59); note is a small "+ Add a note" link. Sully declined rest day, focus mode, plan tomorrow (2026-12-07).
+- Settings gear sits top-right on every tab (#settings-btn, .corner-gear in #app); headers leave 56px for it.
 - Friends tab (add by username, see friends' daily score): needs accounts + a free backend (e.g. Supabase). Sully chose this as version 2. Tab bar is full, so Friends needs a slot (e.g. fold Badges into Stats or Timer into Today).
 
 ## Offline / PWA (Stage 5)
