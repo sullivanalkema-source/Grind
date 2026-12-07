@@ -25,6 +25,11 @@
   --c-orange: #ffb02e;
   --c-green: #3ee08a;
   --c-standout: var(--accent);
+  /* Darker shades for the unfilled part of rings */
+  --c-red-dim: #4a1518;
+  --c-orange-dim: #4a3210;
+  --c-green-dim: #123f26;
+  --c-standout-dim: #0b3a52;
 
   --radius: 18px;
   --tabbar-h: 64px;
@@ -100,14 +105,22 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 }
 .ring { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; } /* start at 12 o'clock; overflow lets the glow spill past the edge */
 .ring circle { stroke-width: 14; fill: none; }
-.ring-track { stroke: var(--surface-2); }
+.ring-track { stroke: var(--ring-dim, var(--surface-2)); transition: stroke 0.6s; }
 .ring-lap1, .ring-lap2 {
   stroke-linecap: round;
   /* The ring "fills" by changing how much of a dashed outline is drawn.
      This line makes that change animate smoothly. */
   transition: stroke-dashoffset 0.9s cubic-bezier(.25, .8, .25, 1);
 }
-.ring-lap1 { stroke: var(--accent); }
+.ring-lap1 { stroke: var(--ring, var(--accent)); }
+.ring-lap1, .ring-track { transition-property: stroke-dashoffset, stroke; }
+
+/* Ring color follows the day's score, same buckets as the calendar
+   (thresholds live in config.js -> colorScale). */
+.ring-wrap.red      { --ring: var(--c-red);      --ring-dim: var(--c-red-dim); }
+.ring-wrap.orange   { --ring: var(--c-orange);   --ring-dim: var(--c-orange-dim); }
+.ring-wrap.green    { --ring: var(--c-green);    --ring-dim: var(--c-green-dim); }
+.ring-wrap.standout { --ring: var(--c-standout); --ring-dim: var(--c-standout-dim); }
 .ring-lap2 {
   stroke: var(--accent-hot);
   filter: drop-shadow(0 0 6px var(--accent-hot)) drop-shadow(0 0 14px var(--accent));
@@ -223,11 +236,11 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 }
 
 /* Day colors. Names come from colorScale in config.js. */
-.cal-day.red      { --ring: #ff5a5f; --ring-dim: #4a1518; }
-.cal-day.orange   { --ring: #ffb02e; --ring-dim: #4a3210; }
-.cal-day.green    { --ring: #3ee08a; --ring-dim: #123f26; }
+.cal-day.red      { --ring: var(--c-red);    --ring-dim: var(--c-red-dim); }
+.cal-day.orange   { --ring: var(--c-orange); --ring-dim: var(--c-orange-dim); }
+.cal-day.green    { --ring: var(--c-green);  --ring-dim: var(--c-green-dim); }
 .cal-day.standout {
-  --ring: var(--accent); --ring-dim: #0b3a52;
+  --ring: var(--c-standout); --ring-dim: var(--c-standout-dim);
   box-shadow: inset 0 0 0 1px #0b3a52, 0 0 10px rgba(31, 182, 255, 0.45);
 }
 .cal-day.standout .mini-ring svg { filter: drop-shadow(0 0 3px var(--accent)); }

@@ -123,7 +123,12 @@
     });
     ringScore = score;
 
-    document.querySelector('.ring-wrap').classList.toggle('over-100', S.display(score) > threshold);
+    // Color the ring by how good the day is (red / yellow / green / blue 100%+),
+    // using the same color buckets as the calendar.
+    const wrap = document.querySelector('.ring-wrap');
+    GRIND_CONFIG.colorScale.forEach(b => wrap.classList.remove(b.name));
+    wrap.classList.add(S.colorFor(score));
+    wrap.classList.toggle('over-100', S.display(score) > threshold);
     $('score-caption').textContent = S.display(score) > threshold ? 'Over the top' : 'Grind';
     countTo(S.display(score));
   }
