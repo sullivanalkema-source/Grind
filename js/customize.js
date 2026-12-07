@@ -92,7 +92,6 @@
   /* ================= ACTIVITIES ================= */
 
   function renderActivities() {
-    const settings = GrindStorage.settings();
     $('wins-cap').value = S.smallWinsCap();
     const list = $('act-list');
     list.innerHTML = '';
@@ -102,7 +101,8 @@
       ['Yours', a => a.custom],
     ];
     groups.forEach(([title, test]) => {
-      const items = S.allActivities().filter(a => !a.archived && test(a));
+      // On ones first, then the ones you can switch on.
+      const items = S.allActivities().filter(a => !a.archived && test(a)).sort((x, y) => S.isOn(y) - S.isOn(x));
       if (!items.length) return;
       list.appendChild(el('div', 'act-group', title));
       items.forEach(a => {
@@ -121,12 +121,15 @@
         const sw = el('label', 'switch');
         const box = el('input');
         box.type = 'checkbox';
-        box.checked = !settings.hidden.includes(a.id);
+        box.checked = S.isOn(a);
         box.setAttribute('aria-label', 'Show ' + a.label);
         box.addEventListener('change', () => {
-          const hidden = GrindStorage.settings().hidden.filter(x => x !== a.id);
-          if (!box.checked) hidden.push(a.id);
-          GrindStorage.updateSettings({ hidden });
+          const now = GrindStorage.settings();
+          const hidden = now.hidden.filter(x => x !== a.id);
+          const shown = now.shown.filter(x => x !== a.id);
+          if (a.defaultOff && box.checked) shown.push(a.id);
+          if (!a.defaultOff && !box.checked) hidden.push(a.id);
+          GrindStorage.updateSettings({ hidden, shown });
           renderDifficulty();
           GrindApp.refresh();
         });

@@ -28,7 +28,7 @@ const GrindScoring = (function () {
      ones. Storage hands these over with setProfile() when it loads.
      The tests start with the defaults below.                        */
   function defaultProfile() {
-    return { difficulty: config.defaultDifficulty, customPoints: {}, customActivities: [], hidden: [], smallWinsCap: null };
+    return { difficulty: config.defaultDifficulty, customPoints: {}, customActivities: [], hidden: [], shown: [], smallWinsCap: null };
   }
   let profile = defaultProfile();
   function setProfile(p) { profile = Object.assign(defaultProfile(), p || {}); }
@@ -42,9 +42,16 @@ const GrindScoring = (function () {
     return config.activities.concat(profile.customActivities || []);
   }
 
-  // The ones you haven't hidden (what the log form and Timer offer).
+  // Whether an activity is switched on. Most start on (turn off = `hidden`);
+  // ones marked defaultOff start off (turn on = `shown`).
+  function isOn(a) {
+    if (a.archived) return false;
+    return a.defaultOff ? (profile.shown || []).includes(a.id) : !(profile.hidden || []).includes(a.id);
+  }
+
+  // The ones that are on (what the log form, Timer and Today offer).
   function visibleActivities() {
-    return allActivities().filter(a => !a.archived && !(profile.hidden || []).includes(a.id));
+    return allActivities().filter(isOn);
   }
 
   // Categories for the breakdown line: config's plus one per custom
@@ -441,7 +448,7 @@ const GrindScoring = (function () {
 
 
   return {
-    setProfile, getProfile, allActivities, visibleActivities, allCategories, rateFor, smallWinsCap,
+    setProfile, getProfile, allActivities, visibleActivities, isOn, allCategories, rateFor, smallWinsCap,
     getActivity, entryPoints, rawPoints, applyDiminishing, dayScore, breakdown, display,
     groupByDate, firstLogDate, scoreOn,
     weekScoreFromDays, weekSummary,

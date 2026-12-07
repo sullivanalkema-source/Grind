@@ -96,10 +96,15 @@ const GRIND_CONFIG = {
     // Small wins: one tap each on Today, worth a few %, capped together.
     { id: 'bed',      label: 'Make bed',    category: 'life',   unit: 'check',    points: 2, color: '#a78bfa', icon: 'bed' },
     { id: 'clean',    label: 'Clean room',  category: 'life',   unit: 'check',    points: 3, color: '#2dd4bf', icon: 'broom' },
-    { id: 'walk',     label: 'Quick walk',  category: 'life',   unit: 'check',    points: 3, color: '#84cc16', icon: 'walk' },
-    { id: 'meditate', label: 'Meditate',    category: 'life',   unit: 'check',    points: 2, color: '#34d399', icon: 'leaf' },
-    { id: 'nophone',  label: 'No phone in bed', category: 'life', unit: 'check',  points: 2, color: '#818cf8', icon: 'moon' },
-    { id: 'water',    label: 'Drink water', category: 'life',   unit: 'check',    points: 1, color: '#38bdf8', icon: 'drop' },
+    { id: 'early',    label: 'Up before 7 AM', category: 'life', unit: 'check',   points: 2, color: '#fbbf24', icon: 'sun' },
+    // defaultOff: starts turned off; switch it on in Settings > Activities.
+    { id: 'screen',   label: 'Screen time under 3 hrs', category: 'life', unit: 'check', points: 2, color: '#60a5fa', icon: 'phone', defaultOff: true },
+    { id: 'nojunk',   label: 'No junk food', category: 'life',  unit: 'check',    points: 1, color: '#4ade80', icon: 'apple', defaultOff: true },
+    { id: 'supps',    label: 'Take supplements', category: 'life', unit: 'check', points: 1, color: '#f472b6', icon: 'pill', defaultOff: true },
+    { id: 'walk',     label: 'Quick walk',  category: 'life',   unit: 'check',    points: 3, color: '#84cc16', icon: 'walk', defaultOff: true },
+    { id: 'meditate', label: 'Meditate',    category: 'life',   unit: 'check',    points: 2, color: '#34d399', icon: 'leaf', defaultOff: true },
+    { id: 'nophone',  label: 'No phone in bed', category: 'life', unit: 'check',  points: 2, color: '#818cf8', icon: 'moon', defaultOff: true },
+    { id: 'water',    label: 'Drink water', category: 'life',   unit: 'check',    points: 1, color: '#38bdf8', icon: 'drop', defaultOff: true },
   ],
 
   /* ---------------- Small wins cap ----------------

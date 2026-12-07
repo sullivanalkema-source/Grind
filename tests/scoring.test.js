@@ -439,7 +439,7 @@
   });
 
   test('Small wins add their % and are capped at 10 a day together', () => {
-    const wins = ['bed', 'clean', 'walk', 'meditate', 'nophone', 'water'].map(t => ({ date: day, type: t, amount: 1 })); // 13
+    const wins = ['bed', 'clean', 'early', 'screen', 'walk', 'meditate', 'nophone'].map(t => ({ date: day, type: t, amount: 1 })); // 14
     close(S.rawPoints(wins), 10);
     close(S.rawPoints(wins.slice(0, 2)), 5);
     close(S.rawPoints(wins.concat([work(60)])), 30);
@@ -456,6 +456,13 @@
     S.setProfile({ customActivities: [{ id: 'c_piano', label: 'Piano', category: 'c_piano', unit: 'time', points: 15 }] });
     close(S.entryPoints({ date: day, type: 'c_piano', amount: 120 }), 30);
     equal(S.breakdown([{ date: day, type: 'c_piano', amount: 120 }])[0].label, 'Piano');
+    S.setProfile({});
+  });
+
+  test('Only Make bed, Clean room and Up before 7 AM start on; the rest can be switched on', () => {
+    equal(S.visibleActivities().filter(a => a.unit === 'check').map(a => a.id).join(','), 'bed,clean,early');
+    S.setProfile({ shown: ['supps'] });
+    equal(S.visibleActivities().some(a => a.id === 'supps'), true);
     S.setProfile({});
   });
 
