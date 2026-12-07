@@ -24,6 +24,8 @@ A personal productivity tracker (like Whoop's strain score, but for productivity
 - Data in localStorage. Entries: `{ id, date: 'YYYY-MM-DD', type, amount, note }`. `amount` = minutes (time), miles (distance), 1 (session).
 - Dates are local-time "date keys" (`YYYY-MM-DD` strings). Never use UTC or 24-hour math for days; use `GrindDates.addDays`.
 - Scores are always recomputed from entries (never stored), so config changes re-score history.
+- Fonts: Barlow Condensed (display: numbers, titles, buttons) + Barlow (body), bundled in fonts/ (Sully's pick).
+- Activity icons in js/icons.js, chosen per activity in config (`icon`). Today ring has ticks, glowing tip dot, colored glow.
 - Dark theme, one strong accent color, mobile-first, big thumb-sized tap targets, iPhone safe areas.
 
 ## Scoring rules (source of truth is js/config.js — never hard-code numbers elsewhere)

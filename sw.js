@@ -13,7 +13,7 @@
    in localStorage), so changing this never touches your data.
    ===================================================================== */
 
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'grind-score-' + VERSION;
 
 // Every file the app needs to run offline.
@@ -36,6 +36,11 @@ const FILES = [
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
   './icons/favicon-32.png',
+  './fonts/barlow-condensed-600.woff2',
+  './fonts/barlow-condensed-800.woff2',
+  './fonts/barlow-400.woff2',
+  './fonts/barlow-600.woff2',
+  './fonts/barlow-700.woff2',
 ];
 
 // 1. INSTALL: save a copy of every file.
