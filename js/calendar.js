@@ -83,6 +83,7 @@
 
     // Before your very first log: just the date, no ring.
     if (!first || key < first) {
+      cell.classList.add('before');
       cell.disabled = true;
       return cell;
     }
@@ -121,19 +122,29 @@
 
   // The week's score at the end of the row.
   function weekCell(byDate, monday, today) {
+    // Looks like a day square (black, ring, white number) but shows the
+    // week's best-6 average. The little label on top says "live" while
+    // the week is still going.
     const div = document.createElement('div');
-    div.className = 'cal-week';
+    div.className = 'cal-day cal-week';
+    const label = document.createElement('span');
+    label.className = 'num';
+    div.appendChild(label);
+
     const week = S.weekSummary(byDate, monday, today);
     if (!week) {
-      div.classList.add('empty');
-      div.textContent = '–';
-    } else {
-      div.textContent = S.display(week.score) + '%';
-      if (week.inProgress) {
-        div.classList.add('in-progress');
-        div.title = 'In progress';
-      }
+      // Future week, or before you started: no ring.
+      div.classList.add(monday > today ? 'future' : 'before');
+      label.textContent = '–';
+      return div;
     }
+    label.textContent = week.inProgress ? 'live' : 'wk';
+    if (week.inProgress) {
+      div.classList.add('in-progress');
+      div.title = 'Week in progress';
+    }
+    div.classList.add(S.colorFor(week.score));
+    div.appendChild(miniRing(week.score));
     return div;
   }
 
