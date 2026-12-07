@@ -57,6 +57,7 @@ const GRIND_CONFIG = {
                      (calculated by the minute, so 90 min = 1.5 hours)
        'distance' -> you enter miles (decimals OK); `points` = points per MILE
        'session'  -> one tap, no amount; `points` = points per session
+                     (optional `word` is how one is named in lists: "1 game")
 
      Example of adding Reading at 15 points per hour:
        { id: 'reading', label: 'Reading', category: 'work', unit: 'time', points: 15 },
@@ -67,9 +68,9 @@ const GRIND_CONFIG = {
     { id: 'study',    label: 'Study',       category: 'work',   unit: 'time',     points: 20 }, // 20 points per hour
     { id: 'homework', label: 'Homework',    category: 'work',   unit: 'time',     points: 20 }, // 20 points per hour
     { id: 'act',      label: 'ACT Prep',    category: 'work',   unit: 'time',     points: 20 }, // 20 points per hour
-    { id: 'gym',      label: 'Gym',         category: 'gym',    unit: 'session',  points: 20 }, // 20 points per session
+    { id: 'gym',      label: 'Gym',         category: 'gym',    unit: 'session',  points: 20, word: 'session' }, // 20 points per session
     { id: 'run',      label: 'Run',         category: 'run',    unit: 'distance', points: 10 }, // 10 points per mile
-    { id: 'hockey',   label: 'Hockey Game', category: 'hockey', unit: 'session',  points: 20 }, // 20 points per game (practices earn nothing)
+    { id: 'hockey',   label: 'Hockey Game', category: 'hockey', unit: 'session',  points: 20, word: 'game' },    // 20 points per game (practices earn nothing)
   ],
 
 

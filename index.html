@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<!--
+  GRIND SCORE — the one and only page of the app.
+  All three tabs (Today, Calendar, Stats) live here; JavaScript shows
+  one at a time. That's called a "single-page app": the page never
+  reloads, it just swaps what's visible, which makes it feel fast.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- viewport-fit=cover lets the app draw edge to edge on iPhones with a notch.
+       css/styles.css then adds padding so nothing hides under the notch or home bar. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0b0d">
+  <title>Grind Score</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <main id="app">
+
+    <!-- ===================== TODAY TAB ===================== -->
+    <section id="view-today" class="view">
+
+      <!-- Day switcher: arrows (or swipe) to look at earlier days -->
+      <header class="day-nav">
+        <button class="icon-btn" id="prev-day" aria-label="Previous day">
+          <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <div class="day-title">
+          <div id="day-label">Today</div>
+          <div id="day-sub" class="muted"></div>
+        </div>
+        <button class="icon-btn" id="next-day" aria-label="Next day">
+          <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </header>
+
+      <!-- The score ring. Two arcs on top of a gray track:
+           lap 1 fills 0–100%, lap 2 (brighter) fills 100–200%. -->
+      <div class="ring-wrap">
+        <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
+          <circle class="ring-track" cx="100" cy="100" r="86"/>
+          <circle class="ring-lap1" id="ring-lap1" cx="100" cy="100" r="86"/>
+          <circle class="ring-lap2" id="ring-lap2" cx="100" cy="100" r="86"/>
+        </svg>
+        <div class="ring-center">
+          <div class="ring-score"><span id="score-num">0</span><span class="pct">%</span></div>
+          <div class="ring-caption" id="score-caption">Grind</div>
+        </div>
+      </div>
+
+      <div class="score-details">
+        <div id="raw-points" class="raw"></div>
+        <div id="breakdown" class="breakdown muted"></div>
+      </div>
+
+      <div class="week-card">
+        <span class="week-label">Week</span>
+        <span id="week-score" class="week-score">–</span>
+        <span id="week-status" class="week-status"></span>
+      </div>
+
+      <button class="primary-btn" id="log-btn">+ Log Activity</button>
+
+      <h2 class="list-title" id="list-title">Today's activities</h2>
+      <ul id="entry-list" class="entry-list"></ul>
+      <p id="entry-empty" class="empty-note muted">Nothing logged yet. Tap “+ Log Activity” to start.</p>
+    </section>
+
+    <!-- ===================== CALENDAR TAB (Stage 3) ===================== -->
+    <section id="view-calendar" class="view" hidden>
+      <p class="coming-soon muted">Calendar is coming in Stage 3.</p>
+    </section>
+
+    <!-- ===================== STATS TAB (Stage 4) ===================== -->
+    <section id="view-stats" class="view" hidden>
+      <p class="coming-soon muted">Stats are coming in Stage 4.</p>
+    </section>
+
+  </main>
+
+  <!-- ===================== BOTTOM TAB BAR ===================== -->
+  <nav class="tabbar">
+    <button class="tab active" data-view="today">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 8 8"/></svg>
+      <span>Today</span>
+    </button>
+    <button class="tab" data-view="calendar">
+      <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>
+      <span>Calendar</span>
+    </button>
+    <button class="tab" data-view="stats">
+      <svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>
+      <span>Stats</span>
+    </button>
+  </nav>
+
+  <!-- ===================== LOG / EDIT SHEET =====================
+       A "sheet" is a panel that slides up from the bottom, like iPhone apps use. -->
+  <div class="backdrop" id="sheet-backdrop" hidden></div>
+  <form class="sheet" id="log-sheet" hidden novalidate>
+    <div class="sheet-handle"></div>
+    <h2 id="sheet-title">Log activity</h2>
+
+    <div class="field-label">Activity</div>
+    <div class="type-grid" id="type-grid"><!-- buttons built from config.js --></div>
+
+    <!-- Amount: which block shows depends on the activity's unit -->
+    <div id="amount-time" class="amount-block" hidden>
+      <div class="field-label">Time</div>
+      <div class="chip-row" id="time-chips"><!-- quick buttons built from config.js --></div>
+      <div class="custom-time" id="custom-time" hidden>
+        <label><input type="number" inputmode="numeric" min="0" id="custom-hours" placeholder="0"><span>hr</span></label>
+        <label><input type="number" inputmode="numeric" min="0" id="custom-mins" placeholder="0"><span>min</span></label>
+      </div>
+    </div>
+
+    <div id="amount-distance" class="amount-block" hidden>
+      <div class="field-label">Distance</div>
+      <label class="inline-input"><input type="text" inputmode="decimal" id="miles" placeholder="0.0" autocomplete="off"><span>miles</span></label>
+    </div>
+
+    <div id="amount-session" class="amount-block muted" hidden>One tap. No amount needed.</div>
+
+    <label class="field-label" for="note">Note <span class="muted">(optional)</span></label>
+    <input type="text" id="note" maxlength="80" placeholder="e.g. Chem chapter 7" autocomplete="off">
+
+    <label class="field-label" for="entry-date">Date</label>
+    <input type="date" id="entry-date">
+
+    <div class="preview" id="preview"></div>
+    <div class="form-error" id="form-error" role="alert"></div>
+
+    <button type="submit" class="primary-btn" id="save-btn">Save</button>
+    <div class="sheet-actions">
+      <button type="button" class="text-btn danger" id="delete-btn" hidden>Delete entry</button>
+      <button type="button" class="text-btn" id="cancel-btn">Cancel</button>
+    </div>
+  </form>
+
+  <!-- ===================== CONFIRM POP-UP =====================
+       Our own "Are you sure?" box (the browser's built-in one looks out of place). -->
+  <div class="modal-wrap" id="modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <h3 id="modal-title"></h3>
+      <p id="modal-body" class="muted"></p>
+      <div class="modal-actions">
+        <button type="button" class="secondary-btn" id="modal-cancel">Cancel</button>
+        <button type="button" class="primary-btn" id="modal-ok">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts load in order: settings first, then the math, then the screens. -->
+  <script src="js/config.js"></script>
+  <script src="js/dates.js"></script>
+  <script src="js/scoring.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/today.js"></script>
+</body>
+</html>

@@ -1,0 +1,385 @@
+/* =====================================================================
+   TODAY SCREEN — the score ring, the day's activities, and the
+   log/edit form.
+   ---------------------------------------------------------------------
+   Pattern used throughout: when anything changes, we don't patch bits
+   of the screen by hand. We save the data, then call render(), which
+   redraws the whole screen from the saved data. Simple and hard to
+   get out of sync.
+   ===================================================================== */
+
+(function () {
+  const S = GrindScoring;
+  const D = GrindDates;
+  const $ = id => document.getElementById(id); // shortcut: $('log-btn') finds the element with that id
+
+  /* ---------------- Screen state ---------------- */
+
+  let viewKey = null;      // the day being shown; null means "today" (stays correct after midnight)
+  let shownScore = 0;      // the number currently displayed in the ring (for the count-up animation)
+  let ringScore = 0;       // the score the ring is currently drawn at
+
+  function currentDay() {
+    return viewKey || D.todayKey();
+  }
+
+  /* ================= RENDER THE SCREEN ================= */
+
+  function render() {
+    const today = D.todayKey();
+    if (viewKey && viewKey >= today) viewKey = null; // never show the future
+    const key = currentDay();
+
+    const byDate = S.groupByDate(GrindStorage.entries());
+    const dayEntries = (byDate[key] || []).slice().sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
+
+    // --- Header ---
+    $('day-label').textContent = key === today ? 'Today' : key === D.addDays(today, -1) ? 'Yesterday' : D.label(key);
+    $('day-sub').textContent = D.fromKey(key).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+    $('next-day').disabled = key >= today;
+
+    // --- Ring + numbers ---
+    const score = S.dayScore(dayEntries);
+    const raw = S.rawPoints(dayEntries);
+    setRing(score);
+    $('raw-points').textContent = raw > 0 ? GrindApp.formatPoints(raw) + ' raw points' : '';
+    $('breakdown').textContent = S.breakdown(dayEntries).map(c => c.label + ' ' + GrindApp.formatPoints(c.points)).join(' · ');
+
+    // --- Week card ---
+    const monday = D.mondayOf(key);
+    const week = S.weekSummary(byDate, monday, today);
+    document.querySelector('.week-label').textContent =
+      monday === D.mondayOf(today) ? 'This week' : 'Week of ' + D.fromKey(monday).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    $('week-score').textContent = week ? S.display(week.score) + '%' : '–';
+    $('week-status').textContent = week ? (week.inProgress ? 'In progress' : 'Final') : '';
+
+    // --- Activity list ---
+    $('list-title').textContent = (key === today ? "Today's" : $('day-label').textContent + "'s") + ' activities';
+    const list = $('entry-list');
+    list.innerHTML = '';
+    for (const entry of dayEntries) list.appendChild(entryRow(entry));
+    $('entry-empty').hidden = dayEntries.length > 0;
+    $('entry-empty').textContent = key === today
+      ? 'Nothing logged yet. Tap “+ Log Activity” to start.'
+      : 'Nothing logged this day.';
+  }
+
+  // Builds one tappable row: "Study · 1 hr 30 min · note ........ +30"
+  // (Built with textContent, never raw HTML, so a note can't break the page.)
+  function entryRow(entry) {
+    const activity = S.getActivity(entry.type);
+    const li = document.createElement('li');
+    const btn = document.createElement('button');
+    btn.className = 'entry';
+    btn.type = 'button';
+    btn.setAttribute('aria-label', 'Edit entry');
+
+    const main = document.createElement('div');
+    main.className = 'entry-main';
+    const type = document.createElement('div');
+    type.className = 'entry-type';
+    type.textContent = activity ? activity.label : entry.type + ' (unknown type)';
+    const meta = document.createElement('div');
+    meta.className = 'entry-meta';
+    meta.textContent = [GrindApp.formatAmount(entry), entry.note].filter(Boolean).join(' · ');
+    main.append(type, meta);
+
+    const pts = document.createElement('div');
+    pts.className = 'entry-points';
+    pts.textContent = '+' + GrindApp.formatPoints(S.entryPoints(entry));
+
+    btn.append(main, pts);
+    btn.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>');
+    btn.addEventListener('click', () => openSheet(entry));
+    li.appendChild(btn);
+    return li;
+  }
+
+  /* ================= THE RING ================= */
+
+  const RADIUS = 86;
+  const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+  const lap1 = $('ring-lap1');
+  const lap2 = $('ring-lap2');
+
+  // Each arc is a dashed outline with one dash as long as the whole
+  // circle. Sliding the dash (dashoffset) shows more or less of it.
+  [lap1, lap2].forEach(c => {
+    c.style.strokeDasharray = CIRCUMFERENCE;
+    c.style.strokeDashoffset = CIRCUMFERENCE; // start empty
+  });
+
+  function setRing(score) {
+    const threshold = GRIND_CONFIG.dailyThreshold;
+    // How full each lap is, from 0 to 1. Past 200% lap 2 just stays full.
+    const fill1 = s => Math.min(Math.max(s / threshold, 0), 1);
+    const fill2 = s => Math.min(Math.max((s - threshold) / threshold, 0), 1);
+
+    // Order matters: going up, lap 1 finishes before lap 2 starts.
+    // Going down, lap 2 empties before lap 1 does.
+    const goingUp = score >= ringScore;
+    const lap1Moves = fill1(score) !== fill1(ringScore);
+    const lap2Moves = fill2(score) !== fill2(ringScore);
+    lap1.style.transitionDelay = !goingUp && lap2Moves ? '0.6s' : '0s';
+    lap2.style.transitionDelay = goingUp && lap1Moves ? '0.6s' : '0s';
+
+    // A tiny pause lets the browser draw the starting point first, so
+    // the very first load animates up from 0 instead of jumping.
+    requestAnimationFrame(() => {
+      lap1.style.strokeDashoffset = CIRCUMFERENCE * (1 - fill1(score));
+      lap2.style.strokeDashoffset = CIRCUMFERENCE * (1 - fill2(score));
+    });
+    ringScore = score;
+
+    document.querySelector('.ring-wrap').classList.toggle('over-100', S.display(score) > threshold);
+    $('score-caption').textContent = S.display(score) > threshold ? 'Over the top' : 'Grind';
+    countTo(S.display(score));
+  }
+
+  // Counts the big number up (or down) to its new value.
+  let countFrame = null;
+  function countTo(target) {
+    cancelAnimationFrame(countFrame);
+    const start = shownScore, startTime = performance.now(), duration = 900;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function step(now) {
+      const t = reduce ? 1 : Math.min((now - startTime) / duration, 1);
+      const eased = 1 - Math.pow(1 - t, 3); // fast at first, gentle at the end
+      shownScore = Math.round(start + (target - start) * eased);
+      $('score-num').textContent = shownScore;
+      if (t < 1) countFrame = requestAnimationFrame(step);
+    }
+    countFrame = requestAnimationFrame(step);
+  }
+
+  /* ================= MOVING BETWEEN DAYS ================= */
+
+  function goDay(offset) {
+    const next = D.addDays(currentDay(), offset);
+    if (next > D.todayKey()) return; // no peeking into the future
+    viewKey = next === D.todayKey() ? null : next;
+    render();
+  }
+  $('prev-day').addEventListener('click', () => goDay(-1));
+  $('next-day').addEventListener('click', () => goDay(1));
+
+  // Swipe: right = previous day, left = next day.
+  let touchStart = null;
+  const view = $('view-today');
+  view.addEventListener('touchstart', e => {
+    const t = e.touches[0];
+    touchStart = { x: t.clientX, y: t.clientY };
+  }, { passive: true });
+  view.addEventListener('touchend', e => {
+    if (!touchStart) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchStart.x, dy = t.clientY - touchStart.y;
+    touchStart = null;
+    // Only count clearly sideways swipes, so scrolling up/down doesn't change the day.
+    if (Math.abs(dx) > 60 && Math.abs(dy) < Math.abs(dx) * 0.6) goDay(dx > 0 ? -1 : 1);
+  }, { passive: true });
+
+  /* ================= LOG / EDIT FORM ================= */
+
+  const form = $('log-sheet');
+  let editingId = null;     // id of the entry being edited, or null for a new one
+  let selectedType = null;  // e.g. 'study'
+  let selectedMinutes = null; // from a quick time button
+  let customTime = false;   // true when the hours/minutes boxes are showing
+
+  // Build the activity buttons and quick-time buttons from config.js,
+  // so adding an activity there makes it appear here automatically.
+  GRIND_CONFIG.activities.forEach(a => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'type-btn';
+    b.dataset.type = a.id;
+    b.textContent = a.label;
+    b.addEventListener('click', () => selectType(a.id));
+    $('type-grid').appendChild(b);
+  });
+  GRIND_CONFIG.quickTimes.concat(['custom']).forEach(min => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip';
+    b.dataset.min = min;
+    b.textContent = min === 'custom' ? 'Custom' : GrindApp.formatMinutes(min);
+    b.addEventListener('click', () => {
+      customTime = min === 'custom';
+      selectedMinutes = customTime ? null : min;
+      updateForm();
+      if (customTime) $('custom-hours').focus();
+    });
+    $('time-chips').appendChild(b);
+  });
+
+  function selectType(id) {
+    selectedType = id;
+    updateForm();
+  }
+
+  // Opens the sheet. With an entry: edit mode. Without: new entry.
+  function openSheet(entry) {
+    editingId = entry ? entry.id : null;
+    selectedType = entry ? entry.type : null;
+    selectedMinutes = null;
+    customTime = false;
+    $('custom-hours').value = '';
+    $('custom-mins').value = '';
+    $('miles').value = '';
+    $('note').value = entry ? entry.note || '' : '';
+    $('entry-date').value = entry ? entry.date : currentDay();
+    $('entry-date').max = D.todayKey();
+
+    const activity = entry && S.getActivity(entry.type);
+    if (activity && activity.unit === 'time') {
+      if (GRIND_CONFIG.quickTimes.includes(entry.amount)) {
+        selectedMinutes = entry.amount;
+      } else {
+        customTime = true;
+        $('custom-hours').value = Math.floor(entry.amount / 60) || '';
+        $('custom-mins').value = Math.round(entry.amount % 60) || '';
+      }
+    }
+    if (activity && activity.unit === 'distance') $('miles').value = entry.amount;
+
+    $('sheet-title').textContent = entry ? 'Edit activity' : 'Log activity';
+    $('save-btn').textContent = entry ? 'Save changes' : 'Save';
+    $('delete-btn').hidden = !entry;
+    $('form-error').textContent = '';
+    form.hidden = false;
+    $('sheet-backdrop').hidden = false;
+    form.scrollTop = 0;
+    updateForm();
+  }
+
+  function closeSheet() {
+    form.hidden = true;
+    $('sheet-backdrop').hidden = true;
+  }
+
+  // Reads the amount from whichever input is showing.
+  // Returns { amount } or { error }.
+  function readAmount() {
+    const activity = S.getActivity(selectedType);
+    if (!activity) return { error: 'Pick an activity type.' };
+
+    if (activity.unit === 'session') return { amount: 1 };
+
+    if (activity.unit === 'distance') {
+      const text = $('miles').value.trim().replace(',', '.'); // allow "2,5" too
+      return { amount: text === '' ? '' : Number(text) };
+    }
+
+    // time
+    if (!customTime) return { amount: selectedMinutes === null ? '' : selectedMinutes };
+    const h = $('custom-hours').value.trim(), m = $('custom-mins').value.trim();
+    if (h === '' && m === '') return { amount: '' };
+    const hours = Number(h || 0), mins = Number(m || 0);
+    if (!Number.isFinite(hours) || !Number.isFinite(mins)) return { error: 'That isn\'t a number.' };
+    if (hours < 0 || mins < 0) return { error: 'Amount can\'t be negative.' };
+    return { amount: hours * 60 + mins };
+  }
+
+  // Shows the right inputs for the chosen activity and updates the points preview.
+  function updateForm() {
+    const activity = S.getActivity(selectedType);
+    document.querySelectorAll('.type-btn').forEach(b => b.classList.toggle('selected', b.dataset.type === selectedType));
+    document.querySelectorAll('.chip').forEach(c => c.classList.toggle('selected',
+      customTime ? c.dataset.min === 'custom' : Number(c.dataset.min) === selectedMinutes));
+
+    $('amount-time').hidden = !activity || activity.unit !== 'time';
+    $('amount-distance').hidden = !activity || activity.unit !== 'distance';
+    $('amount-session').hidden = !activity || activity.unit !== 'session';
+    $('custom-time').hidden = !customTime;
+
+    updatePreview();
+  }
+
+  // "+30 points · Today 50% → 80%"
+  function updatePreview() {
+    const preview = $('preview');
+    preview.textContent = '';
+    if (!selectedType) { preview.textContent = 'Pick an activity to see the points.'; return; }
+
+    const { amount, error } = readAmount();
+    const check = error ? { ok: false } : S.validateAmount(selectedType, amount);
+    if (!check.ok) { preview.textContent = 'Enter an amount to see the points.'; return; }
+
+    const date = $('entry-date').value || currentDay();
+    const others = GrindStorage.entries().filter(e => e.date === date && e.id !== editingId);
+    const points = S.entryPoints({ type: selectedType, amount });
+    const before = S.dayScore(others);
+    const after = S.dayScore(others.concat([{ type: selectedType, amount }]));
+
+    const strong = document.createElement('strong');
+    strong.textContent = '+' + GrindApp.formatPoints(points) + ' points';
+    const dayName = date === D.todayKey() ? 'Today' : D.label(date);
+    preview.append(strong, ' · ' + dayName + ' ' + S.display(before) + '% → ' + S.display(after) + '%');
+  }
+
+  // Live preview while typing.
+  ['custom-hours', 'custom-mins', 'miles', 'entry-date'].forEach(id => $(id).addEventListener('input', () => {
+    $('form-error').textContent = '';
+    updatePreview();
+  }));
+
+  // Save button
+  form.addEventListener('submit', async e => {
+    e.preventDefault(); // stop the browser from reloading the page (the old-school form behavior)
+    const showError = msg => { $('form-error').textContent = msg; };
+
+    const { amount, error } = readAmount();
+    if (error) return showError(error);
+    const check = S.validateAmount(selectedType, amount);
+    if (!check.ok) return showError(check.error);
+
+    const date = $('entry-date').value;
+    if (!date) return showError('Pick a date.');
+    if (date > D.todayKey()) return showError('You can\'t log a day that hasn\'t happened yet.');
+
+    if (check.warning) {
+      const sure = await GrindApp.confirmBox({ title: 'Big entry', body: check.warning, okText: 'Save it' });
+      if (!sure) return;
+    }
+
+    const fields = { date, type: selectedType, amount, note: $('note').value.trim() };
+    if (editingId) GrindStorage.updateEntry(editingId, fields);
+    else GrindStorage.addEntry(fields);
+
+    closeSheet();
+    viewKey = date === D.todayKey() ? null : date; // jump to the day you just logged
+    render();
+  });
+
+  $('delete-btn').addEventListener('click', async () => {
+    const entry = GrindStorage.entries().find(e => e.id === editingId);
+    if (!entry) return closeSheet();
+    const activity = S.getActivity(entry.type);
+    const sure = await GrindApp.confirmBox({
+      title: 'Delete this entry?',
+      body: (activity ? activity.label : entry.type) + ' · ' + GrindApp.formatAmount(entry) + ' · +' + GrindApp.formatPoints(S.entryPoints(entry)) + ' points. This can\'t be undone.',
+      okText: 'Delete',
+      danger: true,
+    });
+    if (!sure) return;
+    GrindStorage.deleteEntry(editingId);
+    closeSheet();
+    render();
+  });
+
+  $('log-btn').addEventListener('click', () => openSheet(null));
+  $('cancel-btn').addEventListener('click', closeSheet);
+  $('sheet-backdrop').addEventListener('click', closeSheet);
+
+  /* ---------------- Start ---------------- */
+
+  GrindApp.registerScreen('today', render);
+  render();
+
+  // Other screens (like Calendar) can open a day here later.
+  window.GrindToday = {
+    openDay(key) { viewKey = key === D.todayKey() ? null : key; GrindApp.showView('today'); },
+    openEntry: openSheet,
+  };
+})();
