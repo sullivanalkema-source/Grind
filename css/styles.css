@@ -180,6 +180,65 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .entry svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
 .empty-note { text-align: center; padding: 8px 0; }
 
+/* ---------------- Calendar ---------------- */
+
+.cal-grid {
+  display: grid;
+  /* 7 equal day columns, then a slightly wider column for the week score */
+  grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(0, 1.15fr);
+  gap: 5px;
+}
+.cal-head { margin: 14px 0 6px; }
+.cal-head div { text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); }
+
+.cal-day {
+  position: relative;
+  aspect-ratio: 0.85;
+  min-height: 48px;
+  border: 0; border-radius: 10px;
+  padding: 0;
+  background: var(--c-empty);
+  display: flex; align-items: center; justify-content: center;
+}
+.cal-day .num { position: absolute; top: 4px; left: 6px; font-size: 10px; font-weight: 600; opacity: 0.75; }
+.cal-day .score { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+
+/* Day colors. Names come from colorScale in config.js. */
+.cal-day.red      { background: var(--c-red); color: #fff; }
+.cal-day.orange   { background: var(--c-orange); color: #1a1000; }
+.cal-day.green    { background: var(--c-green); color: #00170a; }
+.cal-day.standout {
+  background: var(--c-standout); color: #001018;
+  box-shadow: 0 0 10px rgba(31, 182, 255, 0.75), 0 0 2px #fff inset;
+}
+
+.cal-day.outside { opacity: 0.35; }                      /* days from the next/previous month */
+.cal-day.future  { background: transparent; border: 1px solid var(--surface-2); cursor: default; }
+.cal-day.today   { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.cal-week {
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 15px; font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.cal-week.in-progress { border: 2px dotted var(--muted); background: transparent; }
+.cal-week.empty { color: var(--muted); font-weight: 600; }
+
+.cal-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; margin: 20px 0 6px; font-size: 13px; color: var(--muted); }
+.cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cal-legend i { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+.cal-note { text-align: center; font-size: 13px; margin: 4px 0 0; }
+
+/* Day detail sheet */
+.day-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.ds-score { font-size: 44px; font-weight: 900; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.ds-score.over { color: var(--accent-hot); text-shadow: 0 0 14px rgba(31, 182, 255, 0.6); }
+#ds-edit { margin-top: 12px; }
+#ds-list .entry { background: var(--surface-2); }
+#ds-close { margin-left: auto; }
+
 /* ---------------- Bottom tab bar ---------------- */
 
 .tabbar {

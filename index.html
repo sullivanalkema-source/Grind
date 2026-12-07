@@ -64,7 +64,23 @@
 
     <!-- ===================== CALENDAR TAB (Stage 3) ===================== -->
     <section id="view-calendar" class="view" hidden>
-      <p class="coming-soon muted">Calendar is coming in Stage 3.</p>
+      <header class="day-nav">
+        <button class="icon-btn" id="prev-month" aria-label="Previous month">
+          <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <div class="day-title"><div id="month-label"></div></div>
+        <button class="icon-btn" id="next-month" aria-label="Next month">
+          <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </header>
+
+      <!-- Month grid: 7 day columns (Mon–Sun) + 1 column for the week's score.
+           Built by js/calendar.js. -->
+      <div class="cal-grid cal-head" id="cal-head"></div>
+      <div class="cal-grid" id="cal-grid"></div>
+
+      <div class="cal-legend" id="cal-legend"></div>
+      <p class="cal-note muted">Week score = average of your best 6 days. Dotted = week still in progress.</p>
     </section>
 
     <!-- ===================== STATS TAB (Stage 4) ===================== -->
@@ -133,6 +149,23 @@
     </div>
   </form>
 
+  <!-- ===================== DAY DETAIL SHEET (from Calendar) ===================== -->
+  <div class="backdrop" id="day-backdrop" hidden></div>
+  <div class="sheet" id="day-sheet" hidden>
+    <div class="sheet-handle"></div>
+    <div class="day-sheet-head">
+      <div>
+        <h2 id="ds-title"></h2>
+        <div id="ds-breakdown" class="muted"></div>
+      </div>
+      <div class="ds-score" id="ds-score"></div>
+    </div>
+    <ul id="ds-list" class="entry-list"></ul>
+    <p id="ds-empty" class="empty-note muted">Nothing logged this day.</p>
+    <button type="button" class="primary-btn" id="ds-edit">Edit this day</button>
+    <div class="sheet-actions"><button type="button" class="text-btn" id="ds-close">Close</button></div>
+  </div>
+
   <!-- ===================== CONFIRM POP-UP =====================
        Our own "Are you sure?" box (the browser's built-in one looks out of place). -->
   <div class="modal-wrap" id="modal" hidden>
@@ -153,5 +186,6 @@
   <script src="js/storage.js"></script>
   <script src="js/app.js"></script>
   <script src="js/today.js"></script>
+  <script src="js/calendar.js"></script>
 </body>
 </html>
