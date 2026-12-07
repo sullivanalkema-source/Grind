@@ -220,7 +220,7 @@
   let editingId = null;     // id of the entry being edited, or null for a new one
   let selectedType = null;  // e.g. 'study'
   let selectedMinutes = null; // from a quick time button
-  let customTime = false;   // true when the hours/minutes boxes are showing
+  let customTime = false;   // true when the hour/minute wheels are showing
 
   // Build the activity buttons and quick-time buttons from config.js,
   // so adding an activity there makes it appear here automatically.
@@ -242,20 +242,75 @@
         $('type-grid').appendChild(b);
       });
   }
-  GRIND_CONFIG.quickTimes.concat(['custom']).forEach(min => {
+  // Quick buttons: "30 min", "1 hr", "1 hr 30", "2 hr"
+  const chipLabel = min => { const h = Math.floor(min / 60), m = min % 60; return h ? h + ' hr' + (m ? ' ' + m : '') : m + ' min'; };
+  GRIND_CONFIG.quickTimes.forEach(min => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'chip';
     b.dataset.min = min;
-    b.textContent = min === 'custom' ? 'Custom' : GrindApp.formatMinutes(min);
+    b.textContent = chipLabel(min);
     b.addEventListener('click', () => {
-      customTime = min === 'custom';
-      selectedMinutes = customTime ? null : min;
+      customTime = false;
+      selectedMinutes = min;
       updateForm();
-      if (customTime) $('custom-hours').focus();
     });
     $('time-chips').appendChild(b);
   });
+  $('custom-btn').addEventListener('click', () => {
+    // Start the wheels at whatever was picked (or 45 min), so it's a small nudge.
+    const start = selectedMinutes || (customTime ? wheelMinutes() : 45);
+    customTime = true;
+    updateForm();
+    setWheels(start);
+  });
+
+  /* ---------------- Custom time wheels ----------------
+     Two scrolling columns that snap row by row, like the iPhone alarm
+     clock. Whichever row sits in the middle band is the value.      */
+  const ROW = 40; // px per row (matches CSS)
+  function buildWheel(el, max, label) {
+    for (let i = 0; i <= max; i++) {
+      const row = document.createElement('div');
+      row.className = 'wheel-row';
+      row.textContent = label(i);
+      row.addEventListener('click', () => el.scrollTo({ top: i * ROW, behavior: 'smooth' }));
+      el.appendChild(row);
+    }
+    let settle = null;
+    el.addEventListener('scroll', () => {
+      markCenter(el);
+      clearTimeout(settle);
+      settle = setTimeout(() => { $('form-error').textContent = ''; updatePreview(); }, 90);
+    }, { passive: true });
+  }
+  const wheelIndex = el => Math.max(0, Math.min(el.children.length - 1, Math.round(el.scrollTop / ROW)));
+  function markCenter(el) {
+    const i = wheelIndex(el);
+    [...el.children].forEach((r, j) => r.classList.toggle('on', j === i));
+  }
+  buildWheel($('wheel-hours'), 12, i => String(i));
+  buildWheel($('wheel-mins'), 59, i => String(i).padStart(2, '0'));
+  function wheelMinutes() {
+    return wheelIndex($('wheel-hours')) * 60 + wheelIndex($('wheel-mins'));
+  }
+  function setWheels(total) {
+    const h = Math.min(12, Math.floor(total / 60)), m = Math.round(total % 60);
+    requestAnimationFrame(() => {
+      $('wheel-hours').scrollTop = h * ROW;
+      $('wheel-mins').scrollTop = m * ROW;
+      markCenter($('wheel-hours'));
+      markCenter($('wheel-mins'));
+      updatePreview();
+    });
+  }
+
+  // Note stays a small link until you tap it.
+  function showNote(show) {
+    $('note').hidden = !show;
+    $('note-toggle').hidden = show;
+  }
+  $('note-toggle').addEventListener('click', () => { showNote(true); $('note').focus(); });
 
   function selectType(id) {
     selectedType = id;
@@ -269,10 +324,10 @@
     buildTypeGrid(selectedType);
     selectedMinutes = null;
     customTime = false;
-    $('custom-hours').value = '';
-    $('custom-mins').value = '';
+    let wheelStart = null;
     $('number-input').value = '';
     $('note').value = entry ? entry.note || '' : '';
+    showNote(!!(entry && entry.note));
     $('entry-date').value = entry ? entry.date : currentDay();
     $('entry-date').max = D.todayKey();
 
@@ -282,8 +337,7 @@
         selectedMinutes = entry.amount;
       } else {
         customTime = true;
-        $('custom-hours').value = Math.floor(entry.amount / 60) || '';
-        $('custom-mins').value = Math.round(entry.amount % 60) || '';
+        wheelStart = entry.amount;
       }
     }
     if (activity && (activity.unit === 'distance' || activity.unit === 'count')) $('number-input').value = entry.amount;
@@ -296,6 +350,7 @@
     $('sheet-backdrop').hidden = false;
     form.scrollTop = 0;
     updateForm();
+    if (wheelStart !== null) setWheels(wheelStart);
   }
 
   function closeSheet() {
@@ -318,20 +373,16 @@
 
     // time
     if (!customTime) return { amount: selectedMinutes === null ? '' : selectedMinutes };
-    const h = $('custom-hours').value.trim(), m = $('custom-mins').value.trim();
-    if (h === '' && m === '') return { amount: '' };
-    const hours = Number(h || 0), mins = Number(m || 0);
-    if (!Number.isFinite(hours) || !Number.isFinite(mins)) return { error: 'That isn\'t a number.' };
-    if (hours < 0 || mins < 0) return { error: 'Amount can\'t be negative.' };
-    return { amount: hours * 60 + mins };
+    return { amount: wheelMinutes() };
   }
 
   // Shows the right inputs for the chosen activity and updates the points preview.
   function updateForm() {
     const activity = S.getActivity(selectedType);
     document.querySelectorAll('.type-btn').forEach(b => b.classList.toggle('selected', b.dataset.type === selectedType));
-    document.querySelectorAll('.chip').forEach(c => c.classList.toggle('selected',
-      customTime ? c.dataset.min === 'custom' : Number(c.dataset.min) === selectedMinutes));
+    document.querySelectorAll('#time-chips .chip').forEach(c => c.classList.toggle('selected',
+      !customTime && Number(c.dataset.min) === selectedMinutes));
+    $('custom-btn').classList.toggle('selected', customTime);
 
     $('amount-time').hidden = !activity || activity.unit !== 'time';
     // Miles and counts (pages) share one number box; just relabel it.
@@ -353,6 +404,8 @@
 
   // "+30 points · Today 50% → 80%"
   function updatePreview() {
+    // The Custom button shows the wheel's time once you're using it.
+    $('custom-btn').textContent = customTime ? 'Custom · ' + (wheelMinutes() ? GrindApp.formatMinutes(wheelMinutes()) : '0 min') : 'Custom time';
     const preview = $('preview');
     preview.textContent = '';
     if (!selectedType) { preview.textContent = 'Pick an activity to see the points.'; return; }
@@ -379,7 +432,7 @@
   }
 
   // Live preview while typing.
-  ['custom-hours', 'custom-mins', 'number-input', 'entry-date'].forEach(id => $(id).addEventListener('input', () => {
+  ['number-input', 'entry-date'].forEach(id => $(id).addEventListener('input', () => {
     $('form-error').textContent = '';
     updatePreview();
   }));

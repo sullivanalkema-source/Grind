@@ -632,10 +632,45 @@ body[data-tone="standout"] { --theme: var(--c-standout); }
 }
 .type-btn.selected, .chip.selected { border-color: var(--theme, var(--accent)); color: var(--theme, var(--accent)); background: color-mix(in srgb, var(--theme, var(--accent)) 12%, transparent); }
 
-.chip-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.chip { min-height: 48px; font-size: 15px; }
+.chip-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.chip { min-height: 52px; font-size: 15px; padding: 0 2px; white-space: nowrap; }
 
-.custom-time { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+/* Big Custom button under the quick times */
+.custom-btn {
+  width: 100%; min-height: 54px; margin-top: 8px;
+  border: 2px dashed var(--line); border-radius: 14px;
+  background: none; color: var(--ink); font-weight: 700; font-size: 16px;
+}
+.custom-btn.selected { border-style: solid; border-color: var(--theme, var(--accent)); color: var(--theme, var(--accent)); background: color-mix(in srgb, var(--theme, var(--accent)) 12%, transparent); }
+
+/* Alarm-clock wheels: 5 rows tall, middle row (inside the band) is picked */
+.wheels {
+  position: relative; display: flex; justify-content: center; gap: 28px;
+  margin-top: 10px; padding: 0 12px; height: 200px;
+  border-radius: 16px; background: var(--bg); overflow: hidden;
+}
+.wheel-band {
+  position: absolute; left: 10px; right: 10px; top: 80px; height: 40px;
+  border-radius: 10px; background: var(--surface-2); pointer-events: none;
+}
+.wheel-col { position: relative; display: flex; align-items: center; gap: 6px; }
+.wheel-col > span { font-weight: 700; color: var(--ink); width: 34px; }
+.wheel {
+  position: relative; width: 64px; height: 200px;
+  overflow-y: scroll; scroll-snap-type: y mandatory; -webkit-overflow-scrolling: touch;
+  padding: 80px 0; box-sizing: border-box; scrollbar-width: none;
+  /* rows fade out toward the top and bottom */
+  -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+  mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+}
+.wheel::-webkit-scrollbar { display: none; }
+.wheel-row {
+  height: 40px; line-height: 40px; text-align: right; padding-right: 6px;
+  scroll-snap-align: center;
+  font-family: var(--font-display); font-size: 26px; font-weight: 600; color: var(--muted);
+  font-variant-numeric: tabular-nums; transition: color 0.15s;
+}
+.wheel-row.on { color: var(--ink); font-weight: 800; }
 
 /* Text boxes. 16px+ font stops iPhone from zooming in when you tap one. */
 input[type="text"], input[type="number"], input[type="date"] {
@@ -649,6 +684,10 @@ input[type="text"], input[type="number"], input[type="date"] {
 }
 input:focus { outline: none; border-color: var(--theme, var(--accent)); }
 input[type="date"] { color-scheme: dark; }
+
+.note-toggle { display: block; margin: 12px 0 0; padding: 4px 0; font-size: 14px; color: var(--muted); }
+#note { margin-top: 12px; font-size: 16px; }
+
 .custom-time label, .inline-input { position: relative; display: block; }
 .custom-time span, .inline-input span {
   position: absolute; right: 14px; top: 50%; transform: translateY(-50%);

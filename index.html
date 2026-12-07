@@ -217,9 +217,12 @@
     <div id="amount-time" class="amount-block" hidden>
       <div class="field-label">Time</div>
       <div class="chip-row" id="time-chips"><!-- quick buttons built from config.js --></div>
-      <div class="custom-time" id="custom-time" hidden>
-        <label><input type="number" inputmode="numeric" min="0" id="custom-hours" placeholder="0"><span>hr</span></label>
-        <label><input type="number" inputmode="numeric" min="0" id="custom-mins" placeholder="0"><span>min</span></label>
+      <button type="button" class="custom-btn" id="custom-btn">Custom time</button>
+      <!-- Alarm-clock style wheels: scroll hours and minutes, the middle row is picked -->
+      <div class="wheels" id="custom-time" hidden>
+        <div class="wheel-band" aria-hidden="true"></div>
+        <div class="wheel-col"><div class="wheel" id="wheel-hours" tabindex="0" aria-label="Hours"></div><span>hr</span></div>
+        <div class="wheel-col"><div class="wheel" id="wheel-mins" tabindex="0" aria-label="Minutes"></div><span>min</span></div>
       </div>
     </div>
 
@@ -231,11 +234,12 @@
 
     <div id="amount-session" class="amount-block muted" hidden>One tap. No amount needed.</div>
 
-    <label class="field-label" for="note">Note <span class="muted">(optional)</span></label>
-    <input type="text" id="note" maxlength="80" placeholder="e.g. Chem chapter 7" autocomplete="off">
-
     <label class="field-label" for="entry-date">Date</label>
     <input type="date" id="entry-date">
+
+    <!-- Note: small and tucked away until you want it -->
+    <button type="button" class="text-btn note-toggle" id="note-toggle">+ Add a note</button>
+    <input type="text" id="note" maxlength="80" placeholder="Note, e.g. Chem chapter 7" autocomplete="off" hidden>
 
     <div class="preview" id="preview"></div>
     <div class="form-error" id="form-error" role="alert"></div>

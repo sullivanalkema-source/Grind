@@ -148,7 +148,7 @@ const GRIND_CONFIG = {
 
   /* ---------------- Log form quick buttons ----------------
      The time shortcuts on the log form, in minutes. */
-  quickTimes: [30, 60, 90, 120, 180],
+  quickTimes: [30, 60, 90, 120],
 
 
   /* ---------------- Stats pie chart time ranges ----------------
