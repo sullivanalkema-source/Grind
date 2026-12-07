@@ -366,6 +366,8 @@ const GrindScoring = (function () {
     const totals = {};      // activity id -> total amount
     const catMinutes = {};  // category id -> total minutes
     let streak = 0, loggedDays = 0, bestStreak = 0, bestDayScore = 0, bestWeekScore = 0;
+    const weeksAt = {};     // badge id -> finished weeks at its min so far
+    let checks = 0, timerLogs = 0, longestSession = 0, bestWinsDay = 0;
 
     if (first) {
 
@@ -375,7 +377,12 @@ const GrindScoring = (function () {
           totals[e.type] = (totals[e.type] || 0) + (Number(e.amount) || 0);
           const a = getActivity(e.type);
           if (a && a.unit === 'time') catMinutes[a.category] = (catMinutes[a.category] || 0) + (Number(e.amount) || 0);
+          if (a && a.unit === 'check') checks++;
+          if (a && a.unit === 'time' && a.category === 'work') longestSession = Math.max(longestSession, Number(e.amount) || 0);
+          if (e.note === 'Timer') timerLogs++;
         }
+        const wins = breakdown(dayEntries).find(c => c.id === 'life');
+        bestWinsDay = Math.max(bestWinsDay, wins ? wins.points : 0);
         if (dayEntries.length) loggedDays++;
         const score = display(dayScore(dayEntries));
         streak = isStreakDay(score) ? streak + 1 : 0;
@@ -394,6 +401,14 @@ const GrindScoring = (function () {
           if (b.kind === 'total'     && (totals[b.activity] || 0) >= b.amount) earn(b, day);
           if (b.kind === 'hours'     && (catMinutes[b.category] || 0) / 60 >= b.hours) earn(b, day);
           if (b.kind === 'weekScore' && week && display(week.score) >= b.min) earn(b, day);
+          if (b.kind === 'checks'    && checks >= b.count) earn(b, day);
+          if (b.kind === 'timer'     && timerLogs >= b.count) earn(b, day);
+          if (b.kind === 'session'   && longestSession >= b.minutes) earn(b, day);
+          if (b.kind === 'winsMax'   && bestWinsDay >= smallWinsCap() - 1e-9) earn(b, day);
+          if (b.kind === 'weeksAt'   && week && display(week.score) >= b.min) {
+            weeksAt[b.id] = (weeksAt[b.id] || 0) + 1;
+            if (weeksAt[b.id] >= b.count) earn(b, day);
+          }
         }
       }
     }
@@ -403,6 +418,11 @@ const GrindScoring = (function () {
       if (b.kind === 'streak')    return [bestStreak, b.days];
       if (b.kind === 'logs')      return [loggedDays, b.days];
       if (b.kind === 'weekScore') return [bestWeekScore, b.min];
+      if (b.kind === 'weeksAt')   return [weeksAt[b.id] || 0, b.count];
+      if (b.kind === 'checks')    return [checks, b.count];
+      if (b.kind === 'timer')     return [timerLogs, b.count];
+      if (b.kind === 'session')   return [longestSession / 60, b.minutes / 60];
+      if (b.kind === 'winsMax')   return [bestWinsDay, smallWinsCap()];
       if (b.kind === 'total')     return [totals[b.activity] || 0, b.amount];
       if (b.kind === 'hours')     return [(catMinutes[b.category] || 0) / 60, b.hours];
       return [0, 1];

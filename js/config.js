@@ -95,7 +95,7 @@ const GRIND_CONFIG = {
 
     // Small wins: one tap each on Today, worth a few %, capped together.
     { id: 'bed',      label: 'Make bed',    category: 'life',   unit: 'check',    points: 2, color: '#a78bfa', icon: 'bed' },
-    { id: 'clean',    label: 'Clean room',  category: 'life',   unit: 'check',    points: 3, color: '#2dd4bf', icon: 'broom' },
+    { id: 'clean',    label: 'Clean room',  category: 'life',   unit: 'check',    points: 2, color: '#2dd4bf', icon: 'broom' },
     { id: 'early',    label: 'Up before 7 AM', category: 'life', unit: 'check',   points: 2, color: '#fbbf24', icon: 'sun' },
     // defaultOff: starts turned off; switch it on in Settings > Activities.
     { id: 'screen',   label: 'Screen time under 3 hrs', category: 'life', unit: 'check', points: 2, color: '#60a5fa', icon: 'phone', defaultOff: true },
@@ -172,26 +172,87 @@ const GRIND_CONFIG = {
        'dayScore'    -> any single day reaching `min`%
        'streak'      -> a streak of `days` days at 100%+
        'weekScore'   -> any FINISHED week reaching `min`%
+       'weeksAt'     -> `count` finished weeks, each at `min`%+
        'hours'       -> total hours in a category (e.g. work) reaching `hours`
        'total'       -> total amount of one activity reaching `amount`
                         (miles for run, lifts for gym, pages for reading)
        'logs'        -> number of days you've logged anything reaching `days`
+       'checks'      -> small wins checked off, all time, reaching `count`
+       'winsMax'     -> a day where small wins reach the daily cap
+       'session'     -> one single work entry of at least `minutes`
+       'timer'       -> `count` entries logged with the Timer
+     `group` puts it in a category (badgeGroups below), which sets its color.
      `icon` is a picture name from js/icons.js.                         */
+  badgeGroups: [
+    { id: 'day',    label: 'Big days',     color: '#1fb6ff' },
+    { id: 'streak', label: 'Streaks',      color: '#ff7a45' },
+    { id: 'week',   label: 'Week averages', color: '#a78bfa' },
+    { id: 'logs',   label: 'Consistency',  color: '#3ee08a' },
+    { id: 'grind',  label: 'Grind totals', color: '#ffd23f' },
+    { id: 'focus',  label: 'Focus',        color: '#22d3ee' },
+    { id: 'habits', label: 'Habits',       color: '#f472b6' },
+  ],
   badges: [
-    { id: 'day-one',     name: 'Day One',        desc: 'Log your first activity',     kind: 'logs',      days: 1,    icon: 'flag' },
-    { id: 'full-send',   name: 'Full Send',      desc: 'Hit 100% in a day',           kind: 'dayScore',  min: 100,   icon: 'bolt' },
-    { id: 'over-top',    name: 'Over the Top',   desc: 'Hit 125% in a day',           kind: 'dayScore',  min: 125,   icon: 'bolt' },
-    { id: 'beast-mode',  name: 'Beast Mode',     desc: 'Hit 150% in a day',           kind: 'dayScore',  min: 150,   icon: 'crown' },
-    { id: 'streak-3',    name: 'Heating Up',     desc: '3-day streak at 100%+',       kind: 'streak',    days: 3,    icon: 'flame' },
-    { id: 'streak-7',    name: 'On Fire',        desc: '7-day streak at 100%+',       kind: 'streak',    days: 7,    icon: 'flame' },
-    { id: 'streak-30',   name: 'Unstoppable',    desc: '30-day streak at 100%+',      kind: 'streak',    days: 30,   icon: 'flame' },
-    { id: 'strong-week', name: 'Strong Week',    desc: 'Finish a week at 90%+',       kind: 'weekScore', min: 90,    icon: 'calendar' },
-    { id: 'perfect-week',name: 'Perfect Week',   desc: 'Finish a week at 100%+',      kind: 'weekScore', min: 100,   icon: 'crown' },
-    { id: 'grinder-100', name: 'Century',        desc: '100 hours of work',           kind: 'hours',     category: 'work', hours: 100, icon: 'bulb' },
-    { id: 'miles-100',   name: '100 Miles',      desc: 'Run 100 miles total',         kind: 'total',     activity: 'run', amount: 100,  icon: 'shoe' },
-    { id: 'iron-50',     name: 'Iron 50',        desc: '50 gym lifts',                kind: 'total',     activity: 'gym', amount: 50,   icon: 'dumbbell' },
-    { id: 'bookworm',    name: 'Bookworm',       desc: 'Read 1,000 pages',            kind: 'total',     activity: 'reading', amount: 1000, icon: 'book' },
-    { id: 'regular',     name: 'Regular',        desc: 'Log on 30 different days',    kind: 'logs',      days: 30,   icon: 'calendar' },
+    // Big days: one day's score
+    { id: 'day-70',      group: 'day', name: 'Warmed Up',      desc: 'Hit 70% in a day',            kind: 'dayScore',  min: 70,  icon: 'sun' },
+    { id: 'day-90',      group: 'day', name: 'Locked In',      desc: 'Hit 90% in a day',            kind: 'dayScore',  min: 90,  icon: 'target' },
+    { id: 'full-send',   group: 'day', name: 'Full Send',      desc: 'Hit 100% in a day',           kind: 'dayScore',  min: 100, icon: 'bolt' },
+    { id: 'over-top',    group: 'day', name: 'Over the Top',   desc: 'Hit 125% in a day',           kind: 'dayScore',  min: 125, icon: 'rocket' },
+    { id: 'beast-mode',  group: 'day', name: 'Beast Mode',     desc: 'Hit 150% in a day',           kind: 'dayScore',  min: 150, icon: 'crown' },
+    { id: 'day-200',     group: 'day', name: 'Off the Charts', desc: 'Hit 200% in a day',           kind: 'dayScore',  min: 200, icon: 'gem' },
+
+    // Streaks: days in a row at 100%+
+    { id: 'streak-3',    group: 'streak', name: 'Heating Up',   desc: '3-day streak at 100%+',      kind: 'streak', days: 3,   icon: 'flame' },
+    { id: 'streak-7',    group: 'streak', name: 'On Fire',      desc: '7-day streak at 100%+',      kind: 'streak', days: 7,   icon: 'flame' },
+    { id: 'streak-14',   group: 'streak', name: 'Two Weeks Strong', desc: '14-day streak at 100%+', kind: 'streak', days: 14,  icon: 'flame' },
+    { id: 'streak-30',   group: 'streak', name: 'Unstoppable',  desc: '30-day streak at 100%+',     kind: 'streak', days: 30,  icon: 'bolt' },
+    { id: 'streak-60',   group: 'streak', name: 'Relentless',   desc: '60-day streak at 100%+',     kind: 'streak', days: 60,  icon: 'crown' },
+    { id: 'streak-100',  group: 'streak', name: 'Legend',       desc: '100-day streak at 100%+',    kind: 'streak', days: 100, icon: 'gem' },
+
+    // Week averages: finished weeks only
+    { id: 'week-75',     group: 'week', name: 'Solid Week',    desc: 'Finish a week at 75%+',       kind: 'weekScore', min: 75,  icon: 'calendar' },
+    { id: 'strong-week', group: 'week', name: 'Strong Week',   desc: 'Finish a week at 90%+',       kind: 'weekScore', min: 90,  icon: 'calendar' },
+    { id: 'perfect-week',group: 'week', name: 'Perfect Week',  desc: 'Finish a week at 100%+',      kind: 'weekScore', min: 100, icon: 'crown' },
+    { id: 'week-110',    group: 'week', name: 'Elite Week',    desc: 'Finish a week at 110%+',      kind: 'weekScore', min: 110, icon: 'rocket' },
+    { id: 'week-125',    group: 'week', name: 'Monster Week',  desc: 'Finish a week at 125%+',      kind: 'weekScore', min: 125, icon: 'gem' },
+    { id: 'weeks75-4',   group: 'week', name: 'Solid Month',   desc: '4 weeks at 75%+',             kind: 'weeksAt',   min: 75,  count: 4,  icon: 'shield' },
+    { id: 'weeks90-10',  group: 'week', name: 'Ten Strong',    desc: '10 weeks at 90%+',            kind: 'weeksAt',   min: 90,  count: 10, icon: 'trophy' },
+
+    // Consistency: days you logged anything
+    { id: 'day-one',     group: 'logs', name: 'Day One',       desc: 'Log your first activity',     kind: 'logs', days: 1,   icon: 'flag' },
+    { id: 'logs-7',      group: 'logs', name: 'First Week',    desc: 'Log on 7 different days',     kind: 'logs', days: 7,   icon: 'calendar' },
+    { id: 'regular',     group: 'logs', name: 'Regular',       desc: 'Log on 30 different days',    kind: 'logs', days: 30,  icon: 'check' },
+    { id: 'logs-60',     group: 'logs', name: 'Habit Formed',  desc: 'Log on 60 different days',    kind: 'logs', days: 60,  icon: 'leaf' },
+    { id: 'logs-100',    group: 'logs', name: 'Triple Digits', desc: 'Log on 100 different days',   kind: 'logs', days: 100, icon: 'shield' },
+    { id: 'logs-200',    group: 'logs', name: 'Lifer',         desc: 'Log on 200 different days',   kind: 'logs', days: 200, icon: 'mountain' },
+    { id: 'logs-365',    group: 'logs', name: 'Full Year',     desc: 'Log on 365 different days',   kind: 'logs', days: 365, icon: 'trophy' },
+
+    // Grind totals: each kind of productivity
+    { id: 'hours-25',    group: 'grind', name: 'Clocked In',   desc: '25 hours of work',            kind: 'hours', category: 'work', hours: 25,  icon: 'bulb' },
+    { id: 'grinder-100', group: 'grind', name: 'Century',      desc: '100 hours of work',           kind: 'hours', category: 'work', hours: 100, icon: 'bulb' },
+    { id: 'hours-250',   group: 'grind', name: 'Scholar',      desc: '250 hours of work',           kind: 'hours', category: 'work', hours: 250, icon: 'pencil' },
+    { id: 'hours-500',   group: 'grind', name: 'Mastermind',   desc: '500 hours of work',           kind: 'hours', category: 'work', hours: 500, icon: 'crown' },
+    { id: 'gym-10',      group: 'grind', name: 'Gym Rat',      desc: '10 gym lifts',                kind: 'total', activity: 'gym', amount: 10,  icon: 'dumbbell' },
+    { id: 'iron-50',     group: 'grind', name: 'Iron 50',      desc: '50 gym lifts',                kind: 'total', activity: 'gym', amount: 50,  icon: 'dumbbell' },
+    { id: 'iron-100',    group: 'grind', name: 'Iron 100',     desc: '100 gym lifts',               kind: 'total', activity: 'gym', amount: 100, icon: 'dumbbell' },
+    { id: 'iron-200',    group: 'grind', name: 'Iron 200',     desc: '200 gym lifts',               kind: 'total', activity: 'gym', amount: 200, icon: 'shield' },
+    { id: 'miles-25',    group: 'grind', name: 'First 25',     desc: 'Run 25 miles total',          kind: 'total', activity: 'run', amount: 25,  icon: 'shoe' },
+    { id: 'miles-100',   group: 'grind', name: '100 Miles',    desc: 'Run 100 miles total',         kind: 'total', activity: 'run', amount: 100, icon: 'shoe' },
+    { id: 'miles-250',   group: 'grind', name: 'Road Warrior', desc: 'Run 250 miles total',         kind: 'total', activity: 'run', amount: 250, icon: 'mountain' },
+    { id: 'pages-250',   group: 'grind', name: 'Page Turner',  desc: 'Read 250 pages',              kind: 'total', activity: 'reading', amount: 250,  icon: 'book' },
+    { id: 'bookworm',    group: 'grind', name: 'Bookworm',     desc: 'Read 1,000 pages',            kind: 'total', activity: 'reading', amount: 1000, icon: 'book' },
+    { id: 'pages-5000',  group: 'grind', name: 'Library',      desc: 'Read 5,000 pages',            kind: 'total', activity: 'reading', amount: 5000, icon: 'trophy' },
+
+    // Focus: long single sessions and the Timer
+    { id: 'deep-work',   group: 'focus', name: 'Deep Work',    desc: 'One work session of 2+ hours', kind: 'session', minutes: 120, icon: 'target' },
+    { id: 'marathon',    group: 'focus', name: 'Marathon',     desc: 'One work session of 4+ hours', kind: 'session', minutes: 240, icon: 'mountain' },
+    { id: 'timer-10',    group: 'focus', name: 'Stopwatch',    desc: 'Log 10 sessions with the Timer', kind: 'timer', count: 10, icon: 'stopwatch' },
+
+    // Habits: small wins
+    { id: 'checks-10',   group: 'habits', name: 'Little Things', desc: 'Check off 10 small wins',   kind: 'checks', count: 10,  icon: 'check' },
+    { id: 'checks-100',  group: 'habits', name: 'Routine',       desc: 'Check off 100 small wins',  kind: 'checks', count: 100, icon: 'leaf' },
+    { id: 'checks-365',  group: 'habits', name: 'Disciplined',   desc: 'Check off 365 small wins',  kind: 'checks', count: 365, icon: 'shield' },
+    { id: 'wins-max',    group: 'habits', name: 'Maxed Out',     desc: 'Hit the small-wins limit in a day', kind: 'winsMax', icon: 'star' },
   ],
 
   // The Timer tab offers every activity you track by time (that isn't hidden).

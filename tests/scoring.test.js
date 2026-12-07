@@ -412,6 +412,32 @@
     equal(S.badges(entries, '2026-12-07').find(x => x.id === 'perfect-week').date, '2026-12-06');
   });
 
+  test('Badges: 47 badges, every one in a known group', () => {
+    const groups = config.badgeGroups.map(g => g.id);
+    const all = S.badges([], day);
+    equal(all.length, 47);
+    equal(all.every(b => groups.includes(b.group)), true);
+    equal(new Set(all.map(b => b.id)).size, 47); // no duplicate ids
+  });
+
+  test('Badges: 4 weeks at 75%+ earns Solid Month on the 4th finished week', () => {
+    const entries = [];
+    for (let w = 0; w < 4; w++) D.weekDays(D.addDays('2026-11-02', w * 7)).forEach(d => entries.push(...pointsDay(80, d)));
+    const b = S.badges(entries, '2026-12-07').find(x => x.id === 'weeks75-4');
+    equal(b.date, '2026-11-29');
+  });
+
+  test('Badges: Deep Work, Timer, small wins and Maxed Out', () => {
+    const entries = [work(130, '2026-12-01'), Object.assign(work(30, '2026-12-02'), { note: 'Timer' })];
+    ['bed', 'clean', 'early', 'screen', 'walk'].forEach(t => entries.push({ date: '2026-12-03', type: t, amount: 1 })); // 11 -> capped 10
+    const b = Object.fromEntries(S.badges(entries, '2026-12-05').map(x => [x.id, x]));
+    equal(b['deep-work'].date, '2026-12-01');
+    equal(b['marathon'].earned, false);
+    equal(b['timer-10'].progress, 1);
+    equal(b['checks-10'].progress, 5);
+    equal(b['wins-max'].date, '2026-12-03');
+  });
+
   /* ================= DIFFICULTY + SMALL WINS + CUSTOM ACTIVITIES ================= */
 
   test('Difficulty changes the rate for new entries (Hard: study 15/hr, run 7.5/mi)', () => {
@@ -439,9 +465,9 @@
   });
 
   test('Small wins add their % and are capped at 10 a day together', () => {
-    const wins = ['bed', 'clean', 'early', 'screen', 'walk', 'meditate', 'nophone'].map(t => ({ date: day, type: t, amount: 1 })); // 14
+    const wins = ['bed', 'clean', 'early', 'screen', 'walk', 'meditate', 'nophone'].map(t => ({ date: day, type: t, amount: 1 })); // 15
     close(S.rawPoints(wins), 10);
-    close(S.rawPoints(wins.slice(0, 2)), 5);
+    close(S.rawPoints(wins.slice(0, 2)), 4);
     close(S.rawPoints(wins.concat([work(60)])), 30);
     close(S.breakdown(wins).find(c => c.id === 'life').points, 10);
   });

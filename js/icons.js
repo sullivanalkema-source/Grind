@@ -52,6 +52,11 @@ const GrindIcons = (function () {
     flame: '<path d="M12 22c4 0 7-2.8 7-7 0-3.5-2.5-6-4-8.5-.5 2-1.5 3-3 3.5C12.5 7 11 4 8.5 2 8.8 5.5 5 8.5 5 15c0 4.2 3 7 7 7z"/><path d="M12 22c-1.7 0-3-1.3-3-3.2 0-1.8 1.4-2.8 3-4.8 1.6 2 3 3 3 4.8 0 1.9-1.3 3.2-3 3.2z"/>',
     calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="M9 15l2 2 4-4"/>',
     stopwatch: '<circle cx="12" cy="14" r="7.5"/><path d="M12 14V10.5M10 2.5h4M18.5 6.5l1.5-1.5"/>',
+    rocket: '<path d="M12 2.5c3.5 2 5 5.5 5 9.5l-2 3H9l-2-3c0-4 1.5-7.5 5-9.5z"/><circle cx="12" cy="9.5" r="1.8"/><path d="M9 15l-2.5 3.5L9 18M15 15l2.5 3.5L15 18M10.5 18.5L12 21.5l1.5-3"/>',
+    gem: '<path d="M6 3.5h12l3.5 5L12 21 2.5 8.5z"/><path d="M2.5 8.5h19M9 3.5l-1.5 5L12 21l4.5-12.5L15 3.5"/>',
+    trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1.5A3 3 0 0 0 7 10.5M17 6h3v1.5a3 3 0 0 1-3 3M12 14v4M8 21h8M9.5 18h5"/>',
+    shield: '<path d="M12 2.5l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10v-6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+    mountain: '<path d="M2.5 20l7-12 4 6.5 2.5-3.5 5.5 9z"/><path d="M8 10.5l1.5 1.5 1.5-1.5"/>',
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
 
     // Fallback for activities without an icon
