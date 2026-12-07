@@ -569,10 +569,6 @@
     $('wins').hidden = wins.length === 0;
     if (!wins.length) return;
     const doneTypes = new Set(dayEntries.filter(e => { const a = S.getActivity(e.type); return a && a.unit === 'check'; }).map(e => e.type));
-    const total = S.breakdown(dayEntries).find(c => c.id === 'life');
-    const cap = S.smallWinsCap();
-    $('wins-total').textContent = GrindApp.formatPoints(total ? total.points : 0) + ' / ' + cap + '%';
-    $('wins-total').classList.toggle('maxed', !!total && total.points >= cap - 1e-9);
     const grid = $('wins-grid');
     grid.innerHTML = '';
     wins.forEach(a => {

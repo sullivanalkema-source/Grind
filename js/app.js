@@ -113,6 +113,67 @@ const GrindApp = (function () {
     });
   })();
 
+  /* ---------------- Swipe down to close a sheet ----------------
+     Every slide-up panel (log form, settings, day details) can be
+     dragged down and let go to close it, like iPhone apps. It only
+     starts when the panel is scrolled to the top (or you grab the
+     little bar), so normal scrolling inside it still works.
+     Closing = "tapping" the dark backdrop behind it, which each screen
+     already wires up to close its own sheet.                        */
+  document.querySelectorAll('.sheet').forEach(sheet => {
+    const backdrop = sheet.previousElementSibling;
+    let startY = 0, startX = 0, dy = 0, startTime = 0, dragging = false, tracking = false;
+
+    sheet.addEventListener('touchstart', e => {
+      // Leave the time wheels and text boxes alone.
+      if (e.target.closest('.wheel, input, select, textarea')) { tracking = false; return; }
+      const t = e.touches[0];
+      startY = t.clientY; startX = t.clientX; dy = 0; startTime = Date.now();
+      tracking = sheet.scrollTop <= 0 || !!e.target.closest('.sheet-handle');
+      dragging = false;
+    }, { passive: true });
+
+    sheet.addEventListener('touchmove', e => {
+      if (!tracking) return;
+      const t = e.touches[0];
+      dy = t.clientY - startY;
+      const dx = t.clientX - startX;
+      if (!dragging) {
+        if (dy > 8 && dy > Math.abs(dx)) {
+          dragging = true;
+          sheet.style.transition = 'none';
+        } else if (dy < -4 || Math.abs(dx) > 10) {
+          tracking = false; // scrolling up or sideways: not a close
+          return;
+        } else return;
+      }
+      e.preventDefault(); // stop the page from scrolling while dragging
+      sheet.style.transform = 'translateY(' + Math.max(0, dy) + 'px)';
+      if (backdrop) backdrop.style.opacity = String(Math.max(0.2, 1 - dy / 400));
+    }, { passive: false });
+
+    function finish() {
+      if (!dragging) { tracking = false; return; }
+      dragging = tracking = false;
+      const fast = dy / Math.max(1, Date.now() - startTime) > 0.6; // a quick flick
+      const close = dy > 120 || (fast && dy > 40);
+      sheet.style.transition = 'transform 0.22s ease';
+      if (close) {
+        sheet.style.transform = 'translateY(100%)';
+        setTimeout(() => {
+          sheet.style.transition = sheet.style.transform = '';
+          if (backdrop) { backdrop.style.opacity = ''; backdrop.click(); }
+        }, 200);
+      } else {
+        sheet.style.transform = '';
+        if (backdrop) backdrop.style.opacity = '';
+        setTimeout(() => { sheet.style.transition = ''; }, 230);
+      }
+    }
+    sheet.addEventListener('touchend', finish);
+    sheet.addEventListener('touchcancel', finish);
+  });
+
   /* ---------------- Toast ----------------
      A small message that pops up at the bottom for 2.5 seconds,
      e.g. "Backup saved".                                            */

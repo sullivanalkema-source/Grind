@@ -617,7 +617,8 @@ body[data-tone="standout"] { --theme: var(--c-standout); }
   z-index: 21;
   animation: slide-up 0.28s cubic-bezier(.2, .9, .3, 1);
 }
-.sheet-handle { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 10px; }
+.sheet-handle { position: relative; width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 10px; }
+.sheet-handle::before { content: ""; position: absolute; inset: -14px -80px; } /* bigger grab area */
 .sheet h2 { margin: 0 0 6px; font-size: 22px; font-weight: 800; }
 
 .field-label { display: block; margin: 16px 0 8px; font-size: 14px; font-weight: 700; color: var(--muted); }
