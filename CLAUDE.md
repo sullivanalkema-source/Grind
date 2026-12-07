@@ -46,7 +46,7 @@ A personal productivity tracker (like Whoop's strain score, but for productivity
 - Extras: "Last backup N days ago" in Settings (red after 7 days); warn that iOS home-screen app storage is separate from Safari's.
 
 ## Extra features (added before Stage 6, Sully's picks)
-- Tabs (5, the iPhone max): Today, Timer, Calendar, Stats, Badges.
+- Tabs (5, the iPhone max), left to right: Timer, Calendar, Today (center, default), Stats, Badges.
 - Study timer: its own Timer tab (js/timer.js; one ring lap = 1 hour); Today shows a banner while it runs. Stop logs and jumps to Today. Saved saved as { type, startedAt } in localStorage key grindscore.timer; logs minutes on the start date. Timeable activities in config `timerActivities`.
 - Badges: defined in config `badges` (kinds: dayScore, streak, weekScore, hours, total, logs); computed by scoring.badges() with earned dates. Shown on the Badges tab (js/badges.js) with progress bars; toast on unlock.
 - Monday recap card on Today (Mon–Wed, dismissible per week).
