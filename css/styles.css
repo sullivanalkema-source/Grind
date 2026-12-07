@@ -416,10 +416,11 @@ body[data-tone="standout"] { --theme: var(--c-standout); }
 
 .cal-grid {
   display: grid;
-  /* 7 equal day columns, then a slightly wider column for the week score */
-  grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(0, 1.15fr);
+  /* 7 equal day columns, a small empty gap, then a slightly wider column for the week score */
+  grid-template-columns: repeat(7, minmax(0, 1fr)) 5px minmax(0, 1.15fr);
   gap: 5px;
 }
+.cal-grid > :nth-child(8n) { grid-column: 9; } /* every 8th cell (the week) skips the gap column */
 .cal-head { margin: 14px 0 6px; }
 .cal-head div { text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); }
 
