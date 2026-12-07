@@ -13,7 +13,7 @@
    in localStorage), so changing this never touches your data.
    ===================================================================== */
 
-const VERSION = 'v7';
+const VERSION = 'v8';
 const CACHE = 'grind-score-' + VERSION;
 
 // Every file the app needs to run offline.
@@ -47,7 +47,9 @@ const FILES = [
 
 // 1. INSTALL: save a copy of every file.
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)));
+  // cache: 'reload' skips the browser's own short-term copy (GitHub keeps
+  // files "fresh" for 10 minutes), so we really save the newest files.
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))));
   self.skipWaiting(); // start using the new version right away
 });
 
@@ -70,7 +72,7 @@ self.addEventListener('fetch', event => {
     caches.open(CACHE).then(async cache => {
       // ignoreSearch: "index.html?x=1" still matches "index.html"
       const saved = await cache.match(request, { ignoreSearch: true });
-      const fresh = fetch(request)
+      const fresh = fetch(request, { cache: 'no-cache' }) // always ask GitHub for the latest
         .then(response => {
           if (response.ok) cache.put(request, response.clone());
           return response;

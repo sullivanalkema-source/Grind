@@ -74,7 +74,20 @@ const GrindApp = (function () {
   // not when you double-click index.html on a laptop.
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js').catch(() => { /* offline mode unavailable; the app still works */ });
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+        // Check for a new version every time you come back to the app.
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') reg.update().catch(() => {});
+        });
+      }).catch(() => { /* offline mode unavailable; the app still works */ });
+    });
+    // When a new version takes over, reload once so you see it right away.
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || reloaded) return; // first install: nothing old to replace
+      reloaded = true;
+      location.reload();
     });
   }
 
