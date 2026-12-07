@@ -1,0 +1,344 @@
+/* =====================================================================
+   SCORING TESTS
+   ---------------------------------------------------------------------
+   An automated test is a tiny program that feeds known inputs into the
+   scoring code and checks the answer is exactly what the rules say.
+   If someone (including future-you) breaks the math, a test fails.
+
+   Two ways to run these:
+     1. Open tests/index.html in a browser: green = pass, red = fail.
+     2. In a terminal: `node tests/scoring.test.js`
+
+   These check the rules exactly as written in the spec (20 pts/hr,
+   gym 20, etc). If you change a number in config.js on purpose, some
+   of these will fail. That's expected: update the test to match.
+   ===================================================================== */
+
+(function () {
+  const inNode = typeof window === 'undefined';
+  const S      = inNode ? require('../js/scoring.js') : GrindScoring;
+  const D      = inNode ? require('../js/dates.js')   : GrindDates;
+  const config = inNode ? require('../js/config.js')  : GRIND_CONFIG;
+
+  /* ---------- a tiny test runner ---------- */
+  const results = [];
+  function test(name, fn) {
+    try { fn(); results.push({ name, ok: true }); }
+    catch (err) { results.push({ name, ok: false, msg: err.message }); }
+  }
+  // Exact match (for text and whole numbers).
+  function equal(actual, expected) {
+    if (actual !== expected) throw new Error('expected ' + JSON.stringify(expected) + ', got ' + JSON.stringify(actual));
+  }
+  // "Close enough" match for decimals, since computers store some
+  // decimals with tiny rounding errors (3.7 × 10 = 37.00000000000001).
+  function close(actual, expected) {
+    if (Math.abs(actual - expected) > 1e-9) throw new Error('expected ' + expected + ', got ' + actual);
+  }
+
+  /* ---------- helpers to build fake entries ---------- */
+  let nextId = 1;
+  const day = '2026-12-07'; // a Monday
+  const work   = (min,  date = day) => ({ id: String(nextId++), date, type: 'study',  amount: min });
+  const gym    = (date = day)       => ({ id: String(nextId++), date, type: 'gym',    amount: 1 });
+  const run    = (mi,   date = day) => ({ id: String(nextId++), date, type: 'run',    amount: mi });
+  const hockey = (date = day)       => ({ id: String(nextId++), date, type: 'hockey', amount: 1 });
+  // A day whose entries add up to exactly `points` raw points (via work minutes).
+  const pointsDay = (points, date) => (points > 0 ? [work(points * 3, date)] : []); // 20 pts/hr = 1 pt per 3 min
+
+  /* ================= SPEC EXAMPLES ================= */
+
+  test('Spec: 90 minutes of work = 30 points', () => {
+    close(S.entryPoints(work(90)), 30);
+  });
+
+  test('Spec: 2.5-mile run = 25 points', () => {
+    close(S.entryPoints(run(2.5)), 25);
+  });
+
+  test('Spec: 3 hrs work + gym + 2-mile run = 100 raw -> 100%', () => {
+    const entries = [work(180), gym(), run(2)];
+    close(S.rawPoints(entries), 100);
+    close(S.dayScore(entries), 100);
+  });
+
+  test('Spec: 6 hrs work = 120 raw -> 110%', () => {
+    const entries = [work(360)];
+    close(S.rawPoints(entries), 120);
+    close(S.dayScore(entries), 110);
+  });
+
+  test('Spec: 4 hrs work + gym + 3-mile run + hockey = 150 raw -> 125%', () => {
+    const entries = [work(240), gym(), run(3), hockey()];
+    close(S.rawPoints(entries), 150);
+    close(S.dayScore(entries), 125);
+  });
+
+  test('Spec: 1 hr work = 20 raw -> 20%', () => {
+    close(S.dayScore([work(60)]), 20);
+  });
+
+  test('Spec: week 110, 95, 100, 30, 120, 85, 0 -> drop the 0 -> 90%', () => {
+    close(S.weekScoreFromDays([110, 95, 100, 30, 120, 85, 0]), 90);
+  });
+
+  test('Spec: breakdown reads "Work 60 · Gym 20 · Run 20"', () => {
+    const parts = S.breakdown([work(180), gym(), run(2)]).map(c => c.label + ' ' + S.display(c.points));
+    equal(parts.join(' · '), 'Work 60 · Gym 20 · Run 20');
+  });
+
+  /* ================= EDGE CASES: DAYS ================= */
+
+  test('Empty day = 0%', () => {
+    close(S.dayScore([]), 0);
+    equal(S.breakdown([]).length, 0);
+  });
+
+  test('Exactly 100 raw = exactly 100% (no diminishing yet)', () => {
+    close(S.applyDiminishing(100), 100);
+  });
+
+  test('101 raw = 100.5% exact, shown as 101%', () => {
+    close(S.applyDiminishing(101), 100.5);
+    equal(S.display(100.5), 101);
+  });
+
+  test('Decimal miles: 3.7 miles = 37 points', () => {
+    close(S.entryPoints(run(3.7)), 37);
+    equal(S.display(S.dayScore([run(3.7)])), 37);
+  });
+
+  test('Exact values are kept, only the display rounds (125 min = 41.67 pts, shows 42)', () => {
+    close(S.dayScore([work(125)]), 125 / 3);
+    equal(S.display(S.dayScore([work(125)])), 42);
+  });
+
+  test('Two hockey games in one day = 40 points', () => {
+    close(S.rawPoints([hockey(), hockey()]), 40);
+  });
+
+  test('Study, Homework and ACT Prep all count as Work at 20/hr', () => {
+    const entries = [
+      { date: day, type: 'study',    amount: 60 },
+      { date: day, type: 'homework', amount: 60 },
+      { date: day, type: 'act',      amount: 60 },
+    ];
+    const b = S.breakdown(entries);
+    equal(b.length, 1);
+    equal(b[0].label, 'Work');
+    close(b[0].points, 60);
+  });
+
+  test('Unknown activity type earns 0 instead of crashing', () => {
+    close(S.entryPoints({ date: day, type: 'practice', amount: 60 }), 0);
+  });
+
+  test('Nothing is capped: 300 raw -> 200%', () => {
+    close(S.applyDiminishing(300), 200);
+  });
+
+  /* ================= EDGE CASES: WEEKS ================= */
+
+  test('Empty finished week (nothing logged but you had started using the app) = 0%', () => {
+    // First-ever log is the week before, so this week is a real week of zeros.
+    const byDate = S.groupByDate([work(60, '2026-11-30')]);
+    const week = S.weekSummary(byDate, '2026-12-07', '2026-12-20');
+    close(week.score, 0);
+    equal(week.inProgress, false);
+  });
+
+  test('Week with multiple zero days: 100, 0, 0, 90, 0, 80, 0 -> drop one 0 -> 45%', () => {
+    close(S.weekScoreFromDays([100, 0, 0, 90, 0, 80, 0]), 45);
+  });
+
+  test('Week with all 7 days logged drops only the lowest', () => {
+    close(S.weekScoreFromDays([60, 60, 60, 60, 60, 60, 10]), 60);
+  });
+
+  test('Partial week (today is Wednesday): Mon 80, Tue 120, Wed 50 -> average of 3 = 83%, in progress', () => {
+    const entries = [...pointsDay(80, '2026-12-07'), ...pointsDay(140, '2026-12-08'), ...pointsDay(50, '2026-12-09')];
+    // Tue: 140 raw -> 120%
+    const week = S.weekSummary(S.groupByDate(entries), '2026-12-07', '2026-12-09');
+    close(week.score, (80 + 120 + 50) / 3);
+    equal(S.display(week.score), 83);
+    equal(week.inProgress, true);
+    equal(week.days.length, 3); // Thu–Sun not counted as zeros
+  });
+
+  test('Partial week counts past empty days as 0 (Mon 90, Tue nothing, today Wed 60 -> 50%)', () => {
+    const entries = [...pointsDay(90, '2026-12-07'), ...pointsDay(60, '2026-12-09')];
+    const week = S.weekSummary(S.groupByDate(entries), '2026-12-07', '2026-12-09');
+    close(week.score, 50);
+  });
+
+  test('Sunday is still "in progress" until it ends', () => {
+    const byDate = S.groupByDate(pointsDay(50, '2026-12-07'));
+    equal(S.weekSummary(byDate, '2026-12-07', '2026-12-13').inProgress, true);
+    equal(S.weekSummary(byDate, '2026-12-07', '2026-12-14').inProgress, false);
+  });
+
+  test('Weeks before your first-ever log show nothing ("–"), not 0%', () => {
+    const byDate = S.groupByDate(pointsDay(50, '2026-12-07'));
+    equal(S.weekSummary(byDate, '2026-11-30', '2026-12-07'), null);
+  });
+
+  test('Future weeks show nothing', () => {
+    const byDate = S.groupByDate(pointsDay(50, '2026-12-07'));
+    equal(S.weekSummary(byDate, '2026-12-14', '2026-12-07'), null);
+  });
+
+  /* ================= DATES ================= */
+
+  test('Weeks run Monday to Sunday (a Sunday belongs to the week before it)', () => {
+    equal(D.mondayOf('2026-12-13'), '2026-12-07'); // Sunday
+    equal(D.mondayOf('2026-12-07'), '2026-12-07'); // Monday
+    equal(D.mondayOf('2026-12-10'), '2026-12-07'); // Thursday
+  });
+
+  test('Daylight-saving weeks still have 7 distinct days (Mar 8 2026 & Nov 1 2026)', () => {
+    equal(D.weekDays('2026-03-02').join(','), '2026-03-02,2026-03-03,2026-03-04,2026-03-05,2026-03-06,2026-03-07,2026-03-08');
+    equal(D.addDays('2026-03-08', 1), '2026-03-09');
+    equal(D.addDays('2026-11-01', 1), '2026-11-02');
+  });
+
+  test('Months and years roll over correctly', () => {
+    equal(D.addDays('2026-12-31', 1), '2027-01-01');
+    equal(D.addDays('2028-02-28', 1), '2028-02-29'); // leap year
+  });
+
+  /* ================= COLORS ================= */
+
+  test('Calendar colors follow the spec thresholds', () => {
+    equal(S.colorFor(0), 'empty');
+    equal(S.colorFor(1), 'red');
+    equal(S.colorFor(39), 'red');
+    equal(S.colorFor(40), 'orange');
+    equal(S.colorFor(69), 'orange');
+    equal(S.colorFor(70), 'green');
+    equal(S.colorFor(99), 'green');
+    equal(S.colorFor(100), 'standout');
+    equal(S.colorFor(140), 'standout');
+  });
+
+  test('Colors use the rounded score: 69.6 shows "70", so it is green', () => {
+    equal(S.colorFor(69.6), 'green');
+    equal(S.colorFor(0.4), 'empty');
+  });
+
+  /* ================= STREAKS & RECORDS ================= */
+
+  // Dec 1–7: 100, 110, 50, 100, 100, 120, today(Dec 7) 30 so far
+  function streakData() {
+    const scores = { '2026-12-01': 100, '2026-12-02': 140, '2026-12-03': 50, '2026-12-04': 100, '2026-12-05': 100, '2026-12-06': 140, '2026-12-07': 30 };
+    return S.groupByDate(Object.entries(scores).flatMap(([date, pts]) => pointsDay(pts, date)));
+  }
+
+  test('Current streak: today below 100 does NOT break it (counts from yesterday) = 3', () => {
+    equal(S.currentStreak(streakData(), '2026-12-07'), 3);
+  });
+
+  test('Current streak includes today once today hits 100 = 4', () => {
+    const byDate = streakData();
+    byDate['2026-12-07'] = pointsDay(100, '2026-12-07');
+    equal(S.currentStreak(byDate, '2026-12-07'), 4);
+  });
+
+  test('Current streak is 0 if yesterday missed and today is under 100', () => {
+    equal(S.currentStreak(streakData(), '2026-12-08'), 0);
+  });
+
+  test('Longest streak ever = 3', () => {
+    equal(S.longestStreak(streakData(), '2026-12-07'), 3);
+  });
+
+  test('Streak counts a 99.6% day (shown as 100%)', () => {
+    equal(S.isStreakDay(99.6), true);
+    equal(S.isStreakDay(99.4), false);
+  });
+
+  test('Best day ever = Dec 2 at 120% (earlier day wins a tie)', () => {
+    const best = S.bestDay(streakData());
+    equal(best.date, '2026-12-02');
+    close(best.score, 120);
+  });
+
+  test('Best week ever only counts finished weeks', () => {
+    // Finished week Nov 30–Dec 6 averages lower than an unfinished huge Monday Dec 7.
+    const entries = [...pointsDay(60, '2026-11-30'), ...pointsDay(250, '2026-12-07')];
+    const best = S.bestWeek(S.groupByDate(entries), '2026-12-07');
+    equal(best.monday, '2026-11-30');
+    equal(best.sunday, '2026-12-06');
+    close(best.score, 10); // 60 + six zeros, drop one zero -> 60/6
+  });
+
+  test('No data at all: no best day, no best week, no streak', () => {
+    equal(S.bestDay({}), null);
+    equal(S.bestWeek({}, day), null);
+    equal(S.currentStreak({}, day), 0);
+    equal(S.longestStreak({}, day), 0);
+  });
+
+  /* ================= INPUT CHECKING ================= */
+
+  test('Blank, zero, negative and non-number amounts are rejected', () => {
+    equal(S.validateAmount('run', '').ok, false);
+    equal(S.validateAmount('run', 0).ok, false);
+    equal(S.validateAmount('run', -2).ok, false);
+    equal(S.validateAmount('study', 'abc').ok, false);
+  });
+
+  test('Gym and Hockey need no amount', () => {
+    equal(S.validateAmount('gym', '').ok, true);
+    equal(S.validateAmount('hockey', undefined).ok, true);
+  });
+
+  test('Sanity warnings at 20+ hours and 50+ miles (still allowed)', () => {
+    const big = S.validateAmount('study', 20 * 60);
+    equal(big.ok, true);
+    equal(typeof big.warning, 'string');
+    equal(S.validateAmount('study', 19 * 60).warning, undefined);
+    equal(typeof S.validateAmount('run', 50).warning, 'string');
+    equal(S.validateAmount('run', 26.2).warning, undefined);
+  });
+
+  /* ================= CONFIG IS THE ONLY SOURCE ================= */
+
+  test('Adding "Reading" at 15 pts/hr in config works with no other changes', () => {
+    config.activities.push({ id: 'reading', label: 'Reading', category: 'work', unit: 'time', points: 15 });
+    try {
+      close(S.entryPoints({ date: day, type: 'reading', amount: 120 }), 30);
+    } finally {
+      config.activities.pop(); // put config back the way it was
+    }
+  });
+
+  test('Changing the threshold/factor in config changes the score', () => {
+    const saved = [config.dailyThreshold, config.diminishingFactor];
+    config.dailyThreshold = 80; config.diminishingFactor = 0.25;
+    try {
+      close(S.applyDiminishing(120), 90); // 80 + 40 * 0.25
+    } finally {
+      [config.dailyThreshold, config.diminishingFactor] = saved;
+    }
+  });
+
+  /* ---------- report ---------- */
+  const passed = results.filter(r => r.ok).length;
+  const failed = results.length - passed;
+
+  if (inNode) {
+    for (const r of results) console.log((r.ok ? '  ✓ ' : '  ✗ ') + r.name + (r.ok ? '' : '\n      ' + r.msg));
+    console.log('\n' + passed + ' passed, ' + failed + ' failed');
+    if (failed) process.exitCode = 1;
+  } else {
+    const list = document.getElementById('results');
+    document.getElementById('summary').textContent = passed + ' passed, ' + failed + ' failed';
+    document.getElementById('summary').className = failed ? 'fail' : 'pass';
+    for (const r of results) {
+      const li = document.createElement('li');
+      li.className = r.ok ? 'pass' : 'fail';
+      li.textContent = (r.ok ? '✓ ' : '✗ ') + r.name + (r.ok ? '' : ' — ' + r.msg);
+      list.appendChild(li);
+    }
+  }
+})();

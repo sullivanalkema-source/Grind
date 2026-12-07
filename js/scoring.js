@@ -1,0 +1,262 @@
+/* =====================================================================
+   SCORING — all the math. No screens, no buttons, just numbers in and
+   numbers out. That separation is what lets the automated tests check
+   every rule without opening the app.
+   ---------------------------------------------------------------------
+   Every number comes from config.js. Nothing is hard-coded here.
+
+   An "entry" is one thing you logged. It looks like:
+     { id: 'abc123', date: '2026-12-07', type: 'study', amount: 90, note: '' }
+   `amount` means minutes for time activities, miles for runs, and
+   is always 1 for one-tap activities like Gym.
+
+   Scores are stored and calculated as exact decimals (e.g. 41.6667).
+   Rounding only happens when a number is shown on screen.
+   ===================================================================== */
+
+const GrindScoring = (function () {
+
+  // In the browser these come from the other script files. In the
+  // automated tests they are loaded with `require`.
+  const config = typeof GRIND_CONFIG !== 'undefined' ? GRIND_CONFIG : require('./config.js');
+  const Dates  = typeof GrindDates   !== 'undefined' ? GrindDates   : require('./dates.js');
+
+
+  /* ---------------- Activity lookups ---------------- */
+
+  // Finds an activity type's settings by its id (e.g. 'study').
+  function getActivity(typeId) {
+    return config.activities.find(a => a.id === typeId) || null;
+  }
+
+
+  /* ---------------- One entry ---------------- */
+
+  // Points earned by a single logged entry.
+  function entryPoints(entry) {
+    const activity = getActivity(entry.type);
+    if (!activity) return 0; // unknown type (e.g. deleted from config): worth nothing
+
+    const amount = Number(entry.amount) || 0;
+    if (activity.unit === 'time')     return (amount * activity.points) / 60; // minutes -> hours
+    if (activity.unit === 'distance') return amount * activity.points;        // miles
+    if (activity.unit === 'session')  return amount * activity.points;        // sessions (usually 1)
+    return 0;
+  }
+
+
+  /* ---------------- One day ---------------- */
+
+  // Adds up all the raw points from a list of entries.
+  function rawPoints(entries) {
+    return entries.reduce((sum, e) => sum + entryPoints(e), 0);
+  }
+
+  // Applies diminishing returns to a raw total.
+  // Up to the threshold, points count fully. Past it, each point counts
+  // at the diminishing factor (half, by default).
+  function applyDiminishing(raw) {
+    const t = config.dailyThreshold;
+    if (raw <= t) return raw;
+    return t + (raw - t) * config.diminishingFactor;
+  }
+
+  // The daily score (as an exact number, 100 = 100%) for a day's entries.
+  function dayScore(entries) {
+    return applyDiminishing(rawPoints(entries));
+  }
+
+  // Raw points split by category, in config order, skipping empty ones.
+  // Returns e.g. [{ id:'work', label:'Work', points:60 }, { id:'gym', ... }]
+  function breakdown(entries) {
+    return config.categories
+      .map(cat => ({
+        id: cat.id,
+        label: cat.label,
+        points: entries
+          .filter(e => { const a = getActivity(e.type); return a && a.category === cat.id; })
+          .reduce((sum, e) => sum + entryPoints(e), 0),
+      }))
+      .filter(c => c.points > 0);
+  }
+
+  // How a score is shown on screen: rounded to a whole number.
+  function display(score) {
+    return Math.round(score);
+  }
+
+
+  /* ---------------- Grouping entries by day ---------------- */
+
+  // Turns a flat list of entries into { '2026-12-07': [entries...], ... }
+  // so looking up one day is instant.
+  function groupByDate(entries) {
+    const byDate = {};
+    for (const e of entries) {
+      (byDate[e.date] = byDate[e.date] || []).push(e);
+    }
+    return byDate;
+  }
+
+  // The earliest date that has anything logged, or null if nothing ever was.
+  function firstLogDate(byDate) {
+    const keys = Object.keys(byDate).filter(k => byDate[k].length > 0).sort();
+    return keys.length ? keys[0] : null;
+  }
+
+  // Score for one date, looked up from the grouped entries.
+  function scoreOn(byDate, key) {
+    return dayScore(byDate[key] || []);
+  }
+
+
+  /* ---------------- Weekly score ---------------- */
+
+  // The core weekly rule: average your best N daily scores.
+  // `scores` is the list of days that count (days that haven't happened
+  // yet should NOT be in the list). Empty-but-past days are 0.
+  function weekScoreFromDays(scores) {
+    if (scores.length === 0) return 0;
+    const best = [...scores].sort((a, b) => b - a).slice(0, config.weeklyDaysCounted);
+    return best.reduce((sum, s) => sum + s, 0) / best.length;
+  }
+
+  // Full weekly summary for the week starting on `mondayKey`.
+  // Returns null when there's nothing to show:
+  //   - the whole week is in the future, or
+  //   - the whole week is before you ever logged anything (shown as "–").
+  // Otherwise returns { score, inProgress, days: [{date, score}] }.
+  function weekSummary(byDate, mondayKey, todayKey) {
+    const days = Dates.weekDays(mondayKey);
+    const first = firstLogDate(byDate);
+
+    if (days[0] > todayKey) return null;          // future week
+    if (!first || days[6] < first) return null;   // before you started
+
+    // Only days up to and including today count. Future days are skipped,
+    // not treated as zeros.
+    const counted = days.filter(d => d <= todayKey).map(d => ({ date: d, score: scoreOn(byDate, d) }));
+
+    return {
+      score: weekScoreFromDays(counted.map(d => d.score)),
+      // The week is still "in progress" until Sunday is fully over.
+      inProgress: days[6] >= todayKey,
+      days: counted,
+    };
+  }
+
+
+  /* ---------------- Calendar colors ---------------- */
+
+  // Which color bucket a score falls in (uses the ROUNDED score,
+  // so the color always matches the number you see).
+  function colorFor(score) {
+    const shown = display(score);
+    const bucket = config.colorScale.find(b => shown >= b.min);
+    return bucket ? bucket.name : config.colorScale[config.colorScale.length - 1].name;
+  }
+
+
+  /* ---------------- Records & streaks ---------------- */
+
+  // Does this day keep a streak alive? (Rounded, to match what you see.)
+  function isStreakDay(score) {
+    return display(score) >= config.streakThreshold;
+  }
+
+  // Current streak: consecutive days at 100%+ ending today.
+  // Today only adds to the streak once it reaches 100. If it hasn't yet,
+  // it doesn't break the streak either; counting starts from yesterday.
+  function currentStreak(byDate, todayKey) {
+    let count = 0;
+    let day = todayKey;
+    if (isStreakDay(scoreOn(byDate, day))) count++;
+    day = Dates.addDays(day, -1);
+    while (isStreakDay(scoreOn(byDate, day))) {
+      count++;
+      day = Dates.addDays(day, -1);
+    }
+    return count;
+  }
+
+  // Longest streak ever, from your first log through today.
+  function longestStreak(byDate, todayKey) {
+    const first = firstLogDate(byDate);
+    if (!first) return 0;
+    let best = 0, run = 0;
+    for (let day = first; day <= todayKey; day = Dates.addDays(day, 1)) {
+      run = isStreakDay(scoreOn(byDate, day)) ? run + 1 : 0;
+      if (run > best) best = run;
+    }
+    return best;
+  }
+
+  // Best single day ever: { date, score }, or null if nothing logged.
+  // On a tie, the earlier day keeps the record.
+  function bestDay(byDate) {
+    let best = null;
+    for (const date of Object.keys(byDate).sort()) {
+      const score = scoreOn(byDate, date);
+      if (!best || score > best.score) best = { date, score };
+    }
+    return best;
+  }
+
+  // Best FINISHED week ever: { monday, sunday, score }, or null.
+  // The current week isn't eligible until it ends, so one huge Monday
+  // can't set a fake record.
+  function bestWeek(byDate, todayKey) {
+    const first = firstLogDate(byDate);
+    if (!first) return null;
+    let best = null;
+    for (let monday = Dates.mondayOf(first); monday <= todayKey; monday = Dates.addDays(monday, 7)) {
+      const week = weekSummary(byDate, monday, todayKey);
+      if (week && !week.inProgress && (!best || week.score > best.score)) {
+        best = { monday, sunday: Dates.addDays(monday, 6), score: week.score };
+      }
+    }
+    return best;
+  }
+
+
+  /* ---------------- Input checking ---------------- */
+
+  // Checks an amount before it's saved.
+  // Returns { ok, error, warning }:
+  //   ok=false + error   -> can't save (blank, zero, negative, not a number)
+  //   ok=true  + warning -> can save, but ask "are you sure?" first
+  function validateAmount(typeId, amount) {
+    const activity = getActivity(typeId);
+    if (!activity) return { ok: false, error: 'Pick an activity type.' };
+    if (activity.unit === 'session') return { ok: true };
+
+    if (amount === '' || amount === null || amount === undefined) {
+      return { ok: false, error: 'Enter an amount.' };
+    }
+    const n = Number(amount);
+    if (!Number.isFinite(n)) return { ok: false, error: 'That isn\'t a number.' };
+    if (n < 0)  return { ok: false, error: 'Amount can\'t be negative.' };
+    if (n === 0) return { ok: false, error: 'Amount must be more than zero.' };
+
+    if (activity.unit === 'time' && n / 60 >= config.warnAboveHours) {
+      return { ok: true, warning: 'That\'s ' + (n / 60).toFixed(1) + ' hours. Are you sure?' };
+    }
+    if (activity.unit === 'distance' && n >= config.warnAboveMiles) {
+      return { ok: true, warning: 'That\'s ' + n + ' miles. Are you sure?' };
+    }
+    return { ok: true };
+  }
+
+
+  return {
+    getActivity, entryPoints, rawPoints, applyDiminishing, dayScore, breakdown, display,
+    groupByDate, firstLogDate, scoreOn,
+    weekScoreFromDays, weekSummary,
+    colorFor,
+    isStreakDay, currentStreak, longestStreak, bestDay, bestWeek,
+    validateAmount,
+  };
+})();
+
+// Lets the automated tests read this file.
+if (typeof module !== 'undefined') module.exports = GrindScoring;

@@ -1,0 +1,101 @@
+/* =====================================================================
+   GRIND SCORE — CONFIG FILE
+   ---------------------------------------------------------------------
+   Every scoring number in the app lives in this one file.
+   Change a number here and the whole app (today's score, weekly scores,
+   calendar colors, stats) updates to match. No other file hard-codes
+   these numbers.
+
+   Note: scores are re-calculated from what you logged every time the
+   app opens. So if you change a value here, your PAST days get
+   re-scored with the new value too.
+   ===================================================================== */
+
+const GRIND_CONFIG = {
+
+  /* ---------------- Daily score ---------------- */
+
+  // Points that equal a "full" day. 100 points = 100%.
+  dailyThreshold: 100,
+
+  // Above the threshold, each extra point only counts this much.
+  // 0.5 means every point past 100 is worth half a point.
+  // Formula: score = 100 + (raw - 100) * 0.5
+  diminishingFactor: 0.5,
+
+
+  /* ---------------- Weekly score ---------------- */
+
+  // How many of your best days count toward the weekly score.
+  // 6 means your single worst day of the week is dropped.
+  weeklyDaysCounted: 6,
+
+
+  /* ---------------- Streaks ---------------- */
+
+  // A day must reach at least this score (after rounding) to keep a streak alive.
+  streakThreshold: 100,
+
+
+  /* ---------------- Categories ----------------
+     Categories group activity types together for the breakdown line
+     under the ring, e.g. "Work 60 · Gym 20 · Run 20".
+     Study, Homework and ACT Prep all roll up into "Work".            */
+  categories: [
+    { id: 'work',   label: 'Work' },
+    { id: 'gym',    label: 'Gym' },
+    { id: 'run',    label: 'Run' },
+    { id: 'hockey', label: 'Hockey' },
+  ],
+
+
+  /* ---------------- Activity types ----------------
+     Each activity you can log. To add a new one, copy a line and edit it.
+
+     unit tells the app how you enter the amount:
+       'time'     -> you enter hours/minutes; `points` = points per HOUR
+                     (calculated by the minute, so 90 min = 1.5 hours)
+       'distance' -> you enter miles (decimals OK); `points` = points per MILE
+       'session'  -> one tap, no amount; `points` = points per session
+
+     Example of adding Reading at 15 points per hour:
+       { id: 'reading', label: 'Reading', category: 'work', unit: 'time', points: 15 },
+     (To give it its own breakdown group instead of "Work", add a
+      category above, like { id: 'reading', label: 'Reading' }, and
+      use category: 'reading'.)                                       */
+  activities: [
+    { id: 'study',    label: 'Study',       category: 'work',   unit: 'time',     points: 20 }, // 20 points per hour
+    { id: 'homework', label: 'Homework',    category: 'work',   unit: 'time',     points: 20 }, // 20 points per hour
+    { id: 'act',      label: 'ACT Prep',    category: 'work',   unit: 'time',     points: 20 }, // 20 points per hour
+    { id: 'gym',      label: 'Gym',         category: 'gym',    unit: 'session',  points: 20 }, // 20 points per session
+    { id: 'run',      label: 'Run',         category: 'run',    unit: 'distance', points: 10 }, // 10 points per mile
+    { id: 'hockey',   label: 'Hockey Game', category: 'hockey', unit: 'session',  points: 20 }, // 20 points per game (practices earn nothing)
+  ],
+
+
+  /* ---------------- Calendar colors ----------------
+     Which color a day gets, based on its ROUNDED score.
+     Checked top to bottom; the first one whose `min` the score reaches wins.
+     The actual colors are set in css/styles.css under the matching name.  */
+  colorScale: [
+    { min: 100, name: 'standout' }, // 100%+  : bright accent with a glow
+    { min: 70,  name: 'green' },    // 70–99% : green
+    { min: 40,  name: 'orange' },   // 40–69% : orange/yellow
+    { min: 1,   name: 'red' },      // 1–39%  : red
+    { min: 0,   name: 'empty' },    // 0%     : dark gray, empty
+  ],
+
+
+  /* ---------------- Input safety ----------------
+     Entries this big still save, but the app asks "are you sure?" first. */
+  warnAboveHours: 20,  // a single work entry of 20+ hours
+  warnAboveMiles: 50,  // a single run of 50+ miles
+
+
+  /* ---------------- Log form quick buttons ----------------
+     The time shortcuts on the log form, in minutes. */
+  quickTimes: [30, 60, 90, 120, 180],
+};
+
+// Lets the automated tests (which run outside a browser) read this file.
+if (typeof module !== 'undefined') module.exports = GRIND_CONFIG;

@@ -1,0 +1,46 @@
+# Grind Score — notes for Claude
+
+A personal productivity tracker (like Whoop's strain score, but for productivity). Single user, iPhone home-screen web app. No accounts, no backend.
+
+## Working rules (from Sully)
+- Sully is a complete beginner. Explain what you're doing and why in plain language; define any technical term in one sentence.
+- Show a plan before writing code and wait for a go-ahead.
+- Build in stages; after each stage, explain exactly how to open and test it, commit to git with a clear message, and wait for confirmation before moving on.
+- If something is unclear or there's a better approach, say so BEFORE building.
+- Keep code clean and heavily commented so Sully can learn from reading it.
+- Ask before pushing, opening PRs, or touching anything outside this folder.
+
+## Stages
+1. Config, scoring logic, passing tests
+2. Today screen: logging, score ring, edit/delete
+3. Calendar screen with weekly scores
+4. Stats screen + backup export/import
+5. PWA: manifest, service worker, icons, offline
+6. GitHub Pages + add to iPhone home screen (Sully has no GitHub account yet)
+
+## Tech choices
+- Plain HTML/CSS/JS, no framework, no build step. Hosted on GitHub Pages.
+- Classic `<script>` tags (NOT ES modules) so files open by double-click. Each file exposes one global (`GRIND_CONFIG`, `GrindDates`, `GrindScoring`, ...) and also `module.exports` so Node can run the tests.
+- Data in localStorage. Entries: `{ id, date: 'YYYY-MM-DD', type, amount, note }`. `amount` = minutes (time), miles (distance), 1 (session).
+- Dates are local-time "date keys" (`YYYY-MM-DD` strings). Never use UTC or 24-hour math for days; use `GrindDates.addDays`.
+- Scores are always recomputed from entries (never stored), so config changes re-score history.
+- Dark theme, one strong accent color, mobile-first, big thumb-sized tap targets, iPhone safe areas.
+
+## Scoring rules (source of truth is js/config.js — never hard-code numbers elsewhere)
+- Work (Study, Homework, ACT Prep): 20 pts/hour, by the minute. Gym: 20/session. Run: 10/mile (decimals OK). Hockey game: 20/game. No practice option.
+- Daily: raw = sum of points. If raw <= 100, score = raw; else score = 100 + (raw - 100) * 0.5. Nothing capped.
+- Store/calculate exact values; round only for display.
+- Weekly (Mon–Sun): average of best 6 daily scores; empty past days = 0. Current week: average best of days so far (incl. today), max 6, future days not counted; labeled "in progress".
+- Calendar colors by ROUNDED score: 0 empty gray, 1–39 red, 40–69 orange, 70–99 green, 100+ accent with glow.
+
+## Decisions made with Sully (2026-12-07)
+- Today never breaks a streak while in progress (counts from yesterday; today adds once it hits 100).
+- Streak days and colors use the rounded score (99.6 counts as 100).
+- Best week ever = finished weeks only.
+- Weeks entirely before the first-ever log show "–", not 0%.
+- Ring stays full past 200%; the number keeps climbing.
+- Extras: "Last backup N days ago" in Settings (red after 7 days); warn that iOS home-screen app storage is separate from Safari's.
+
+## Tests
+- `node tests/scoring.test.js`, or open `tests/index.html` in a browser.
+- Run them after any change to config.js, dates.js or scoring.js.

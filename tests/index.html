@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<!-- Open this file in a browser to run the scoring tests and see the results. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grind Score — Tests</title>
+  <style>
+    body { background: #0b0d10; color: #e8eaed; font: 15px/1.5 -apple-system, system-ui, sans-serif; padding: 20px; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    #summary { font-size: 28px; font-weight: 800; margin: 8px 0 16px; }
+    .pass { color: #3ddc84; }
+    .fail { color: #ff5a5f; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { padding: 6px 0; border-bottom: 1px solid #1c2026; }
+  </style>
+</head>
+<body>
+  <h1>Grind Score scoring tests</h1>
+  <div id="summary">Running…</div>
+  <ul id="results"></ul>
+
+  <!-- Load the real app code, then the tests that check it. -->
+  <script src="../js/config.js"></script>
+  <script src="../js/dates.js"></script>
+  <script src="../js/scoring.js"></script>
+  <script src="scoring.test.js"></script>
+</body>
+</html>
