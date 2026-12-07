@@ -179,10 +179,32 @@
     equal(week.days.length, 3); // Thu–Sun not counted as zeros
   });
 
-  test('Partial week counts past empty days as 0 (Mon 90, Tue nothing, today Wed 60 -> 50%)', () => {
+  test('Live week skips days with nothing logged (Mon 90, Tue nothing, today Wed 60 -> 75%)', () => {
     const entries = [...pointsDay(90, '2026-12-07'), ...pointsDay(60, '2026-12-09')];
     const week = S.weekSummary(S.groupByDate(entries), '2026-12-07', '2026-12-09');
-    close(week.score, 50);
+    close(week.score, 75);
+    equal(week.days.length, 2);
+  });
+
+  test('Live week on Sunday averages ALL logged days, nothing dropped yet', () => {
+    const scores = [60, 60, 60, 60, 60, 60, 10];
+    const entries = scores.flatMap((p, i) => pointsDay(p, D.addDays('2026-12-07', i)));
+    const live = S.weekSummary(S.groupByDate(entries), '2026-12-07', '2026-12-13');
+    close(live.score, 370 / 7);
+    // ...and once Sunday is over, the lowest day is dropped.
+    const final = S.weekSummary(S.groupByDate(entries), '2026-12-07', '2026-12-14');
+    close(final.score, 60);
+  });
+
+  test('Finished week counts empty days as 0 (Mon 90, Wed 60, rest empty -> 25%)', () => {
+    const entries = [...pointsDay(90, '2026-12-07'), ...pointsDay(60, '2026-12-09')];
+    const week = S.weekSummary(S.groupByDate(entries), '2026-12-07', '2026-12-20');
+    close(week.score, 25); // 150 / 6
+  });
+
+  test('Live week with nothing logged yet shows 0%', () => {
+    const byDate = S.groupByDate(pointsDay(50, '2026-12-01'));
+    close(S.weekSummary(byDate, '2026-12-07', '2026-12-08').score, 0);
   });
 
   test('Sunday is still "in progress" until it ends', () => {

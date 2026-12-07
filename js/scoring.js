@@ -133,16 +133,22 @@ const GrindScoring = (function () {
     if (days[0] > todayKey) return null;          // future week
     if (!first || days[6] < first) return null;   // before you started
 
+    // The week is still "in progress" (live) until Sunday is fully over.
+    const inProgress = days[6] >= todayKey;
+
     // Only days up to and including today count. Future days are skipped,
     // not treated as zeros.
-    const counted = days.filter(d => d <= todayKey).map(d => ({ date: d, score: scoreOn(byDate, d) }));
+    let counted = days.filter(d => d <= todayKey).map(d => ({ date: d, score: scoreOn(byDate, d) }));
 
-    return {
-      score: weekScoreFromDays(counted.map(d => d.score)),
-      // The week is still "in progress" until Sunday is fully over.
-      inProgress: days[6] >= todayKey,
-      days: counted,
-    };
+    if (inProgress && config.liveWeekOnlyLoggedDays) {
+      // LIVE week: plain average of the days you've logged so far.
+      counted = counted.filter(d => (byDate[d.date] || []).length > 0);
+      const sum = counted.reduce((total, d) => total + d.score, 0);
+      return { score: counted.length ? sum / counted.length : 0, inProgress, days: counted };
+    }
+
+    // FINISHED week: best-N average, empty days count as 0.
+    return { score: weekScoreFromDays(counted.map(d => d.score)), inProgress, days: counted };
   }
 
 

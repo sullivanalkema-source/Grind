@@ -30,6 +30,12 @@ const GRIND_CONFIG = {
   // 6 means your single worst day of the week is dropped.
   weeklyDaysCounted: 6,
 
+  // While a week is still going ("live"), the score is a plain average of
+  // only the days you've logged something so far. Empty days and the
+  // best-6 rule only kick in once the week is over.
+  // Set to false to count empty days as 0 during the week too.
+  liveWeekOnlyLoggedDays: true,
+
 
   /* ---------------- Streaks ---------------- */
 

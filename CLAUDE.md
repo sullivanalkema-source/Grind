@@ -30,7 +30,7 @@ A personal productivity tracker (like Whoop's strain score, but for productivity
 - Work (Study, Homework, ACT Prep): 20 pts/hour, by the minute. Gym: 20/session. Run: 10/mile (decimals OK). Reading: 15 pts/hour (own category). Hockey was removed 2026-12-07 at Sully's request. Sully says all point values are work in progress and will be tuned in config.js.
 - Daily: raw = sum of points. If raw <= 100, score = raw; else score = 100 + (raw - 100) * 0.5. Nothing capped.
 - Store/calculate exact values; round only for display.
-- Weekly (Mon–Sun): average of best 6 daily scores; empty past days = 0. Current week: average best of days so far (incl. today), max 6, future days not counted; labeled "in progress".
+- Weekly (Mon–Sun), finished week: average of best 6 daily scores; empty days = 0. Live (current) week: plain average of only the days with something logged so far, nothing dropped (Sully's change 2026-12-07; config `liveWeekOnlyLoggedDays`). Labeled "live".
 - Calendar colors by ROUNDED score: 0 empty gray, 1–39 red, 40–69 orange, 70–99 green, 100+ accent with glow.
 
 ## Decisions made with Sully (2026-12-07)
