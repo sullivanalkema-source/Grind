@@ -395,6 +395,17 @@
     equal(b['grinder-100'].date, D.addDays('2026-10-01', 49));
   });
 
+  test('Badges: locked badges report progress toward the goal', () => {
+    const runs = Array.from({ length: 10 }, (_, i) => run(4.2, '2026-11-' + String(i * 2 + 1).padStart(2, '0'))); // 42 mi, never back-to-back
+    const entries = [...runs, ...pointsDay(100, '2026-12-02'), ...pointsDay(100, '2026-12-03')];
+    const b = Object.fromEntries(S.badges(entries, '2026-12-05').map(x => [x.id, x]));
+    close(b['miles-100'].progress, 42);
+    equal(b['miles-100'].goal, 100);
+    equal(b['streak-7'].progress, 2);     // longest streak so far
+    equal(b['beast-mode'].progress, 100); // best day so far (rounded %)
+    equal(b['day-one'].progress, 1);      // earned: capped at the goal
+  });
+
   test('Badges: week badges only count finished weeks', () => {
     const entries = D.weekDays('2026-11-30').flatMap(d => pointsDay(100, d)); // Mon–Sun all 100
     equal(S.badges(entries, '2026-12-06').find(x => x.id === 'perfect-week').earned, false); // Sunday not over

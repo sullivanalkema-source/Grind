@@ -279,18 +279,20 @@ const GrindScoring = (function () {
 
   // Walks through every day from your first log to today, keeping
   // running totals, and records the FIRST day each badge's goal was met.
-  // Returns every badge from config with { earned: true/false, date }.
+  // Returns every badge from config with { earned, date, progress, goal }:
+  // progress is how far you've gotten (best day, longest streak, miles so
+  // far...), goal is the target, so the Badges tab can draw a bar.
   // (Rounded scores are used, to match what you see on screen.)
   function badges(entries, todayKey) {
     const byDate = groupByDate(entries);
     const first = firstLogDate(byDate);
     const earned = {}; // badge id -> date earned
     const earn = (b, date) => { if (!earned[b.id]) earned[b.id] = date; };
+    const totals = {};      // activity id -> total amount
+    const catMinutes = {};  // category id -> total minutes
+    let streak = 0, loggedDays = 0, bestStreak = 0, bestDayScore = 0, bestWeekScore = 0;
 
     if (first) {
-      const totals = {};      // activity id -> total amount
-      const catMinutes = {};  // category id -> total minutes
-      let streak = 0, loggedDays = 0;
 
       for (let day = first; day <= todayKey; day = Dates.addDays(day, 1)) {
         const dayEntries = byDate[day] || [];
@@ -302,10 +304,13 @@ const GrindScoring = (function () {
         if (dayEntries.length) loggedDays++;
         const score = display(dayScore(dayEntries));
         streak = isStreakDay(score) ? streak + 1 : 0;
+        bestStreak = Math.max(bestStreak, streak);
+        bestDayScore = Math.max(bestDayScore, score);
 
         // A week counts once it's finished: check on each Sunday that's over.
         const isSunday = Dates.mondayOf(day) === Dates.addDays(day, -6);
         const week = isSunday && day < todayKey ? weekSummary(byDate, Dates.mondayOf(day), todayKey) : null;
+        if (week) bestWeekScore = Math.max(bestWeekScore, display(week.score));
 
         for (const b of config.badges) {
           if (b.kind === 'dayScore'  && score >= b.min) earn(b, day);
@@ -317,7 +322,20 @@ const GrindScoring = (function () {
         }
       }
     }
-    return config.badges.map(b => Object.assign({}, b, { earned: !!earned[b.id], date: earned[b.id] || null }));
+    // How far along each badge is.
+    function progressOf(b) {
+      if (b.kind === 'dayScore')  return [bestDayScore, b.min];
+      if (b.kind === 'streak')    return [bestStreak, b.days];
+      if (b.kind === 'logs')      return [loggedDays, b.days];
+      if (b.kind === 'weekScore') return [bestWeekScore, b.min];
+      if (b.kind === 'total')     return [totals[b.activity] || 0, b.amount];
+      if (b.kind === 'hours')     return [(catMinutes[b.category] || 0) / 60, b.hours];
+      return [0, 1];
+    }
+    return config.badges.map(b => {
+      const [progress, goal] = progressOf(b);
+      return Object.assign({}, b, { earned: !!earned[b.id], date: earned[b.id] || null, progress: Math.min(progress, goal), goal });
+    });
   }
 
 

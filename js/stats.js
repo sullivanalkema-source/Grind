@@ -109,9 +109,6 @@
     totals.appendChild(table);
     body.appendChild(totals);
 
-    // --- Badges ---
-    body.appendChild(badgeCard(entries, today));
-
     // --- Where your points come from (pie) ---
     body.appendChild(pieCard(entries, today));
 
@@ -129,29 +126,6 @@
       tr.appendChild(td);
     });
     tbody.appendChild(tr);
-  }
-
-  /* ---------------- Badges ----------------
-     Gold medal = earned (with the date). Gray = still locked (with
-     what it takes). Tap any badge to see its full description.     */
-  function badgeCard(entries, today) {
-    const list = S.badges(entries, today);
-    const c = el('div', 'card');
-    c.appendChild(el('div', 'card-label', 'Badges · ' + list.filter(b => b.earned).length + ' of ' + list.length));
-    const grid = el('div', 'badge-grid');
-    // Earned first (newest first), then locked in config order.
-    const sorted = list.filter(b => b.earned).sort((a, b) => b.date.localeCompare(a.date)).concat(list.filter(b => !b.earned));
-    sorted.forEach(b => {
-      const item = el('button', 'badge-item' + (b.earned ? '' : ' locked'));
-      item.type = 'button';
-      const medal = el('div', 'medal');
-      medal.innerHTML = GrindIcons.named(b.earned ? b.icon : 'lock');
-      item.append(medal, el('div', 'badge-name', b.name), el('div', 'badge-sub', b.earned ? short(b.date) : b.desc));
-      item.addEventListener('click', () => GrindApp.toast(b.name + ': ' + b.desc + (b.earned ? ' ✓' : '')));
-      grid.appendChild(item);
-    });
-    c.appendChild(grid);
-    return c;
   }
 
   /* ---------------- Pie chart ----------------

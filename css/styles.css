@@ -218,38 +218,46 @@ body[data-tone="standout"] { --theme: var(--c-standout); }
 .streak-pill small { font-family: var(--font-body); font-size: 13px; font-weight: 600; opacity: 0.8; margin-left: 4px; }
 .streak-pill.hot { background: rgba(255, 122, 69, 0.22); box-shadow: 0 0 14px rgba(255, 122, 69, 0.35); }
 
-/* ---------------- Action row: Log + timer ---------------- */
+/* ---------------- Running-timer banner (Today) ---------------- */
 
-.action-row { display: flex; gap: 10px; }
-.action-row .primary-btn { flex: 1; }
-.timer-btn {
-  flex: none; width: 56px; min-height: 56px;
+.timer-banner {
+  width: 100%; display: flex; align-items: center; gap: 12px;
+  margin-bottom: 12px; padding: 10px 14px 10px 10px;
   border: 0; border-radius: var(--radius);
-  background: var(--surface-2); color: var(--ink);
-  display: grid; place-items: center;
-}
-.timer-btn .act-icon { width: 26px; height: 26px; }
-.timer-help { margin: 0 0 14px; font-size: 14px; }
-
-/* Running timer */
-.timer-card {
-  display: flex; align-items: center; gap: 12px;
-  margin-bottom: 12px; padding: 12px 8px 12px 14px;
-  border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--surface); color: var(--ink); text-align: left;
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--act, var(--accent)) 60%, transparent);
 }
-.timer-main { flex: 1; min-width: 0; }
-.timer-label { font-size: 13px; font-weight: 700; color: var(--muted); }
-.timer-time { font-family: var(--font-display); font-size: 32px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
-.timer-stop {
-  min-height: 48px; padding: 0 20px;
-  border: 0; border-radius: 14px;
-  background: var(--danger); color: #fff;
-  font-family: var(--font-display); font-size: 18px; font-weight: 800;
-}
-.timer-card .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); margin-right: 6px; animation: blink 1.2s infinite; }
+.tb-label { flex: 1; font-size: 14px; font-weight: 700; color: var(--muted); }
+.tb-time { font-family: var(--font-display); font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); margin-right: 6px; vertical-align: 1px; animation: blink 1.2s infinite; }
 @keyframes blink { 50% { opacity: 0.2; } }
+
+/* ---------------- Timer tab ---------------- */
+
+.timer-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.timer-picker .type-btn { flex-direction: column; gap: 4px; min-height: 64px; }
+.timer-picker .type-btn .act-icon { width: 24px; height: 24px; }
+.timer-picker .type-btn.selected { border-color: var(--act); color: var(--ink); background: color-mix(in srgb, var(--act) 16%, transparent); }
+.timer-picker .type-btn:disabled { opacity: 0.3; }
+
+.tring-wrap { position: relative; width: min(78vw, 300px); aspect-ratio: 1; margin: 22px auto 6px; }
+.tring { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.tring circle { fill: none; stroke-width: 12; }
+.tring-track { stroke: color-mix(in srgb, var(--act, var(--accent)) 16%, var(--surface-2)); }
+.tring-fill { stroke: var(--act, var(--accent)); stroke-linecap: round; transition: stroke-dashoffset 0.9s linear; }
+.tring-wrap.running .tring { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--act) 55%, transparent)); }
+.tring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.tring-time { font-family: var(--font-display); font-size: 64px; font-weight: 800; line-height: 1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.tring-caption { margin-top: 6px; font-size: 15px; font-weight: 700; color: var(--act, var(--muted)); }
+.timer-status { text-align: center; margin: 4px 0 16px; font-size: 14px; min-height: 20px; }
+.timer-actions { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.timer-stop {
+  min-height: 56px; padding: 0 20px;
+  border: 0; border-radius: var(--radius);
+  background: var(--danger); color: #fff;
+  font-family: var(--font-display); font-size: 20px; font-weight: 800;
+}
+.timer-help { margin: 14px 0 0; font-size: 13px; text-align: center; }
 
 /* ---------------- Monday recap ---------------- */
 
@@ -297,22 +305,34 @@ body[data-tone="standout"] { --theme: var(--c-standout); }
 }
 @keyframes banner { 0% { opacity: 0; transform: translate(-50%, 8px); } 15%, 75% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
 
-/* ---------------- Badges (Stats) ---------------- */
+/* ---------------- Badges tab ---------------- */
 
-.badge-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 6px; margin-top: 12px; }
-.badge-item { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 0; border: 0; background: none; color: inherit; }
+.badges-head .big-num small { font-size: 16px; }
+.badge-bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin-top: 6px; }
+.badge-bar.wide { height: 8px; margin-top: 10px; }
+.badge-bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #f5a524, #ffd23f); }
+.badge-list { padding: 4px 14px; }
+.badge-row {
+  width: 100%; display: flex; align-items: center; gap: 14px;
+  padding: 12px 0; border: 0; border-top: 1px solid var(--line);
+  background: none; color: inherit; text-align: left;
+}
+.badge-row:first-child { border-top: 0; }
+.badge-info { flex: 1; min-width: 0; }
+.badge-date { font-size: 13px; font-weight: 700; color: #ffd23f; }
+.badge-prog { font-size: 12px; color: var(--muted); margin-top: 4px; font-variant-numeric: tabular-nums; }
 .medal {
-  width: 54px; height: 54px; border-radius: 50%;
+  flex: none; width: 50px; height: 50px; border-radius: 50%;
   display: grid; place-items: center;
   background: radial-gradient(circle at 35% 30%, #ffe08a, #f5a524 55%, #9a5b00);
   box-shadow: 0 0 0 3px rgba(255, 210, 63, 0.25), 0 4px 14px rgba(245, 165, 36, 0.35);
   color: #3a2000;
 }
-.medal .act-icon { width: 26px; height: 26px; stroke-width: 2.2; }
-.badge-item.locked .medal { background: var(--surface-2); box-shadow: none; color: #4a515b; }
-.badge-name { font-family: var(--font-display); font-weight: 800; font-size: 14px; line-height: 1.1; }
-.badge-sub { font-size: 11px; color: var(--muted); line-height: 1.2; }
-.badge-item.locked .badge-name { color: var(--muted); }
+.medal .act-icon { width: 24px; height: 24px; stroke-width: 2.2; }
+.badge-row.locked .medal { background: var(--surface-2); box-shadow: none; color: #4a515b; }
+.badge-name { font-family: var(--font-display); font-weight: 800; font-size: 18px; line-height: 1.1; }
+.badge-sub { font-size: 13px; color: var(--muted); line-height: 1.3; }
+.badge-row.locked .badge-name { color: var(--muted); }
 
 /* ---------------- Install tip (iPhone Safari only) ---------------- */
 
@@ -566,12 +586,12 @@ body[data-tone="standout"] { --theme: var(--c-standout); }
   z-index: 10;
 }
 .tab {
-  flex: 1; max-width: 174px;
+  flex: 1; min-width: 0; max-width: 120px;
   height: var(--tabbar-h);
   border: 0; background: none;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
   color: var(--muted);
-  font-size: 12px; font-weight: 600;
+  font-size: 11px; font-weight: 600;
 }
 .tab svg { width: 24px; height: 24px; }
 .tab.active { color: var(--theme, var(--accent)); }

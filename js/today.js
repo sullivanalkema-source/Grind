@@ -48,7 +48,7 @@
     // --- Streak flame + Monday recap (only when looking at today) ---
     renderStreak(byDate, today, key === today);
     renderRecap(byDate, today, key === today);
-    renderTimer();
+    if (typeof GrindTimer !== 'undefined') GrindTimer.renderBanner(); // timer.js loads after this file
 
     // --- Activity list ---
     $('list-title').textContent = (key === today ? "Today's" : $('day-label').textContent + "'s") + ' activities';
@@ -493,96 +493,6 @@
     card.hidden = false;
   }
 
-  /* ================= STUDY TIMER ================= */
-
-  $('timer-btn').innerHTML = GrindIcons.named('stopwatch');
-
-  // Start sheet: one button per timeable activity (from config.js).
-  GRIND_CONFIG.timerActivities.forEach(id => {
-    const a = S.getActivity(id);
-    if (!a) return;
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'type-btn';
-    b.style.setProperty('--act', a.color || 'currentColor');
-    b.innerHTML = GrindIcons.forActivity(a);
-    b.append(a.label);
-    b.addEventListener('click', () => {
-      GrindStorage.setTimer({ type: id, startedAt: new Date().toISOString() });
-      closeTimerSheet();
-      viewKey = null; // jump to today
-      render();
-    });
-    $('timer-types').appendChild(b);
-  });
-
-  function openTimerSheet() { $('timer-sheet').hidden = false; $('timer-backdrop').hidden = false; }
-  function closeTimerSheet() { $('timer-sheet').hidden = true; $('timer-backdrop').hidden = true; }
-  $('timer-btn').addEventListener('click', openTimerSheet);
-  $('timer-sheet-close').addEventListener('click', closeTimerSheet);
-  $('timer-backdrop').addEventListener('click', closeTimerSheet);
-
-  // "1:05:09" or "4:09"
-  function clock(ms) {
-    const total = Math.max(0, Math.floor(ms / 1000));
-    const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
-    const two = n => String(n).padStart(2, '0');
-    return h ? h + ':' + two(m) + ':' + two(s) : m + ':' + two(s);
-  }
-
-  let tickHandle = null;
-  function renderTimer() {
-    const timer = GrindStorage.getTimer();
-    const card = $('timer-card');
-    clearInterval(tickHandle);
-    card.hidden = !timer;
-    $('timer-btn').hidden = !!timer; // one timer at a time
-    if (!timer) return;
-    const a = S.getActivity(timer.type);
-    card.style.setProperty('--act', (a && a.color) || 'var(--accent)');
-    $('timer-badge').innerHTML = '';
-    $('timer-badge').appendChild(GrindIcons.badge(a));
-    $('timer-label').innerHTML = '<span class="live-dot"></span>';
-    $('timer-label').append((a ? a.label : 'Timer') + ' · started ' +
-      new Date(timer.startedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }));
-    const tick = () => { $('timer-time').textContent = clock(Date.now() - new Date(timer.startedAt).getTime()); };
-    tick();
-    tickHandle = setInterval(tick, 1000);
-  }
-
-  // Stop: log the minutes on the day the timer started.
-  $('timer-stop').addEventListener('click', async () => {
-    const timer = GrindStorage.getTimer();
-    if (!timer) return renderTimer();
-    const minutes = Math.round((Date.now() - new Date(timer.startedAt).getTime()) / 60000);
-    if (minutes < 1) {
-      GrindStorage.setTimer(null);
-      renderTimer();
-      GrindApp.toast('Under a minute, so nothing was logged');
-      return;
-    }
-    const check = S.validateAmount(timer.type, minutes);
-    if (check.warning) {
-      const sure = await GrindApp.confirmBox({ title: 'Long timer', body: check.warning + ' (Did you forget to stop it?)', okText: 'Log it' });
-      if (!sure) return;
-    }
-    const before = snapshot();
-    const date = D.toKey(new Date(timer.startedAt));
-    GrindStorage.addEntry({ date, type: timer.type, amount: minutes, note: 'Timer' });
-    GrindStorage.setTimer(null);
-    viewKey = date === D.todayKey() ? null : date;
-    render();
-    GrindApp.toast('Logged ' + GrindApp.formatMinutes(minutes) + ' of ' + S.getActivity(timer.type).label);
-    cheer(before);
-  });
-
-  $('timer-discard').addEventListener('click', async () => {
-    const sure = await GrindApp.confirmBox({ title: 'Discard this timer?', body: 'The time won\'t be logged.', okText: 'Discard', danger: true });
-    if (!sure) return;
-    GrindStorage.setTimer(null);
-    renderTimer();
-  });
-
   /* ================= CELEBRATIONS ================= */
 
   // What things looked like before a save, to compare after.
@@ -643,5 +553,7 @@
   window.GrindToday = {
     openDay(key) { viewKey = key === D.todayKey() ? null : key; GrindApp.showView('today'); },
     openEntry: openSheet,
+    snapshot,  // used by the Timer tab to celebrate after Stop
+    cheer,
   };
 })();

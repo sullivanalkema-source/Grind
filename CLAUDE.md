@@ -46,14 +46,15 @@ A personal productivity tracker (like Whoop's strain score, but for productivity
 - Extras: "Last backup N days ago" in Settings (red after 7 days); warn that iOS home-screen app storage is separate from Safari's.
 
 ## Extra features (added before Stage 6, Sully's picks)
-- Study timer: start/stop on Today, saved as { type, startedAt } in localStorage key grindscore.timer; logs minutes on the start date. Timeable activities in config `timerActivities`.
-- Badges: defined in config `badges` (kinds: dayScore, streak, weekScore, hours, total, logs); computed by scoring.badges() with earned dates. Shown on Stats; toast on unlock.
+- Tabs (5, the iPhone max): Today, Timer, Calendar, Stats, Badges.
+- Study timer: its own Timer tab (js/timer.js; one ring lap = 1 hour); Today shows a banner while it runs. Stop logs and jumps to Today. Saved saved as { type, startedAt } in localStorage key grindscore.timer; logs minutes on the start date. Timeable activities in config `timerActivities`.
+- Badges: defined in config `badges` (kinds: dayScore, streak, weekScore, hours, total, logs); computed by scoring.badges() with earned dates. Shown on the Badges tab (js/badges.js) with progress bars; toast on unlock.
 - Monday recap card on Today (Mon–Wed, dismissible per week).
 - 100% celebration (ring pulse + sparks + banner) when today crosses 100 after a save.
 - Streak flame pill under the ring on Today.
 
 ## Planned after Stage 6
-- Friends tab (add by username, see friends' daily score): needs accounts + a free backend (e.g. Supabase). Sully chose this as version 2.
+- Friends tab (add by username, see friends' daily score): needs accounts + a free backend (e.g. Supabase). Sully chose this as version 2. Tab bar is full, so Friends needs a slot (e.g. fold Badges into Stats or Timer into Today).
 
 ## Offline / PWA (Stage 5)
 - sw.js caches every app file (stale-while-revalidate). **Bump `VERSION` in sw.js whenever any app file changes**, and add new files to its FILES list.
