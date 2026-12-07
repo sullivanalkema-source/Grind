@@ -43,6 +43,9 @@ A personal productivity tracker (like Whoop's strain score, but for productivity
 - Log form date defaults to the day being viewed.
 - Extras: "Last backup N days ago" in Settings (red after 7 days); warn that iOS home-screen app storage is separate from Safari's.
 
+## Planned after Stage 6
+- Friends tab (add by username, see friends' daily score): needs accounts + a free backend (e.g. Supabase). Sully chose this as version 2.
+
 ## Tests
 - `node tests/scoring.test.js`, or open `tests/index.html` in a browser.
 - Run them after any change to config.js, dates.js or scoring.js.
