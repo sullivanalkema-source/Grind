@@ -42,7 +42,7 @@
   const work   = (min,  date = day) => ({ id: String(nextId++), date, type: 'study',  amount: min });
   const gym    = (date = day)       => ({ id: String(nextId++), date, type: 'gym',    amount: 1 });
   const run    = (mi,   date = day) => ({ id: String(nextId++), date, type: 'run',    amount: mi });
-  const hockey = (date = day)       => ({ id: String(nextId++), date, type: 'hockey', amount: 1 });
+  const read   = (min,  date = day) => ({ id: String(nextId++), date, type: 'reading', amount: min });
   // A day whose entries add up to exactly `points` raw points (via work minutes).
   const pointsDay = (points, date) => (points > 0 ? [work(points * 3, date)] : []); // 20 pts/hr = 1 pt per 3 min
 
@@ -68,8 +68,8 @@
     close(S.dayScore(entries), 110);
   });
 
-  test('Spec: 4 hrs work + gym + 3-mile run + hockey = 150 raw -> 125%', () => {
-    const entries = [work(240), gym(), run(3), hockey()];
+  test('4 hrs work + gym + 3-mile run + 80 min reading = 150 raw -> 125%', () => {
+    const entries = [work(240), gym(), run(3), read(80)];
     close(S.rawPoints(entries), 150);
     close(S.dayScore(entries), 125);
   });
@@ -113,8 +113,22 @@
     equal(S.display(S.dayScore([work(125)])), 42);
   });
 
-  test('Two hockey games in one day = 40 points', () => {
-    close(S.rawPoints([hockey(), hockey()]), 40);
+  test('Reading: 15 points per hour, by the minute (2 hrs = 30, 20 min = 5)', () => {
+    close(S.entryPoints(read(120)), 30);
+    close(S.entryPoints(read(20)), 5);
+  });
+
+  test('Reading gets its own breakdown group, separate from Work', () => {
+    const parts = S.breakdown([work(60), read(60)]).map(c => c.label + ' ' + S.display(c.points));
+    equal(parts.join(' · '), 'Work 20 · Reading 15');
+  });
+
+  test('Two gym sessions in one day = 40 points', () => {
+    close(S.rawPoints([gym(), gym()]), 40);
+  });
+
+  test('Old Hockey entries (activity removed) stay but earn 0', () => {
+    close(S.entryPoints({ date: day, type: 'hockey', amount: 1 }), 0);
   });
 
   test('Study, Homework and ACT Prep all count as Work at 20/hr', () => {
@@ -287,9 +301,9 @@
     equal(S.validateAmount('study', 'abc').ok, false);
   });
 
-  test('Gym and Hockey need no amount', () => {
+  test('Gym needs no amount', () => {
     equal(S.validateAmount('gym', '').ok, true);
-    equal(S.validateAmount('hockey', undefined).ok, true);
+    equal(S.validateAmount('gym', undefined).ok, true);
   });
 
   test('Sanity warnings at 20+ hours and 50+ miles (still allowed)', () => {
@@ -303,10 +317,10 @@
 
   /* ================= CONFIG IS THE ONLY SOURCE ================= */
 
-  test('Adding "Reading" at 15 pts/hr in config works with no other changes', () => {
-    config.activities.push({ id: 'reading', label: 'Reading', category: 'work', unit: 'time', points: 15 });
+  test('Adding a new activity ("Piano" at 15 pts/hr) in config works with no other changes', () => {
+    config.activities.push({ id: 'piano', label: 'Piano', category: 'work', unit: 'time', points: 15 });
     try {
-      close(S.entryPoints({ date: day, type: 'reading', amount: 120 }), 30);
+      close(S.entryPoints({ date: day, type: 'piano', amount: 120 }), 30);
     } finally {
       config.activities.pop(); // put config back the way it was
     }

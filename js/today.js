@@ -45,14 +45,6 @@
     $('raw-points').textContent = raw > 0 ? GrindApp.formatPoints(raw) + ' raw points' : '';
     $('breakdown').textContent = S.breakdown(dayEntries).map(c => c.label + ' ' + GrindApp.formatPoints(c.points)).join(' · ');
 
-    // --- Week card ---
-    const monday = D.mondayOf(key);
-    const week = S.weekSummary(byDate, monday, today);
-    document.querySelector('.week-label').textContent =
-      monday === D.mondayOf(today) ? 'This week' : 'Week of ' + D.fromKey(monday).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-    $('week-score').textContent = week ? S.display(week.score) + '%' : '–';
-    $('week-status').textContent = week ? (week.inProgress ? 'In progress' : 'Final') : '';
-
     // --- Activity list ---
     $('list-title').textContent = (key === today ? "Today's" : $('day-label').textContent + "'s") + ' activities';
     const list = $('entry-list');
@@ -60,7 +52,7 @@
     for (const entry of dayEntries) list.appendChild(entryRow(entry));
     $('entry-empty').hidden = dayEntries.length > 0;
     $('entry-empty').textContent = key === today
-      ? 'Nothing logged yet. Tap “+ Log Activity” to start.'
+      ? 'Nothing logged yet. Tap “Log an activity” to start.'
       : 'Nothing logged this day.';
   }
 

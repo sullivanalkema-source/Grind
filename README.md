@@ -1,6 +1,6 @@
 # Grind Score
 
-A personal productivity score, Whoop-style. Log work, gym, runs and hockey games; get a daily %, a weekly %, and a calendar of your history.
+A personal productivity score, Whoop-style. Log work, reading, gym and runs; get a daily %, a weekly %, and a calendar of your history.
 
 ## Changing the scoring
 Everything lives in `js/config.js`. Each number has a plain-English comment next to it.

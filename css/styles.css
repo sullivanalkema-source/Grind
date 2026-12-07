@@ -129,22 +129,9 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .over-100 .ring-score { color: var(--accent-hot); text-shadow: 0 0 18px rgba(31, 182, 255, 0.55); }
 .over-100 .ring-caption { color: var(--accent-hot); }
 
-.score-details { text-align: center; min-height: 48px; }
+.score-details { text-align: center; min-height: 48px; margin-bottom: 18px; }
 .raw { font-weight: 700; }
 .breakdown { font-size: 15px; }
-
-/* ---------------- Week card ---------------- */
-
-.week-card {
-  display: flex; align-items: baseline; gap: 10px;
-  background: var(--surface);
-  border-radius: var(--radius);
-  padding: 14px 18px;
-  margin: 14px 0;
-}
-.week-label { font-weight: 700; color: var(--muted); }
-.week-score { font-size: 28px; font-weight: 900; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.week-status { margin-left: auto; font-size: 13px; color: var(--muted); }
 
 /* ---------------- Buttons ---------------- */
 

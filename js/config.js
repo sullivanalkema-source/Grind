@@ -45,7 +45,7 @@ const GRIND_CONFIG = {
     { id: 'work',   label: 'Work' },
     { id: 'gym',    label: 'Gym' },
     { id: 'run',    label: 'Run' },
-    { id: 'hockey', label: 'Hockey' },
+    { id: 'reading', label: 'Reading' },
   ],
 
 
@@ -59,18 +59,19 @@ const GRIND_CONFIG = {
        'session'  -> one tap, no amount; `points` = points per session
                      (optional `word` is how one is named in lists: "1 game")
 
-     Example of adding Reading at 15 points per hour:
-       { id: 'reading', label: 'Reading', category: 'work', unit: 'time', points: 15 },
-     (To give it its own breakdown group instead of "Work", add a
-      category above, like { id: 'reading', label: 'Reading' }, and
-      use category: 'reading'.)                                       */
+     Example of adding Piano at 15 points per hour, counted as Work:
+       { id: 'piano', label: 'Piano', category: 'work', unit: 'time', points: 15 },
+     (To give it its own breakdown group instead, add a category above,
+      like { id: 'piano', label: 'Piano' }, and use category: 'piano'.)
+     Removing an activity: entries you already logged with it stay in
+     your history but earn 0 points.                                  */
   activities: [
     { id: 'study',    label: 'Study',       category: 'work',   unit: 'time',     points: 20 }, // 20 points per hour
     { id: 'homework', label: 'Homework',    category: 'work',   unit: 'time',     points: 20 }, // 20 points per hour
     { id: 'act',      label: 'ACT Prep',    category: 'work',   unit: 'time',     points: 20 }, // 20 points per hour
     { id: 'gym',      label: 'Gym',         category: 'gym',    unit: 'session',  points: 20, word: 'session' }, // 20 points per session
     { id: 'run',      label: 'Run',         category: 'run',    unit: 'distance', points: 10 }, // 10 points per mile
-    { id: 'hockey',   label: 'Hockey Game', category: 'hockey', unit: 'session',  points: 20, word: 'game' },    // 20 points per game (practices earn nothing)
+    { id: 'reading',  label: 'Reading',     category: 'reading', unit: 'time',    points: 15 }, // 15 points per hour
   ],
 
 

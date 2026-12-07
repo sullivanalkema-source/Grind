@@ -27,7 +27,7 @@ A personal productivity tracker (like Whoop's strain score, but for productivity
 - Dark theme, one strong accent color, mobile-first, big thumb-sized tap targets, iPhone safe areas.
 
 ## Scoring rules (source of truth is js/config.js — never hard-code numbers elsewhere)
-- Work (Study, Homework, ACT Prep): 20 pts/hour, by the minute. Gym: 20/session. Run: 10/mile (decimals OK). Hockey game: 20/game. No practice option.
+- Work (Study, Homework, ACT Prep): 20 pts/hour, by the minute. Gym: 20/session. Run: 10/mile (decimals OK). Reading: 15 pts/hour (own category). Hockey was removed 2026-12-07 at Sully's request. Sully says all point values are work in progress and will be tuned in config.js.
 - Daily: raw = sum of points. If raw <= 100, score = raw; else score = 100 + (raw - 100) * 0.5. Nothing capped.
 - Store/calculate exact values; round only for display.
 - Weekly (Mon–Sun): average of best 6 daily scores; empty past days = 0. Current week: average best of days so far (incl. today), max 6, future days not counted; labeled "in progress".
@@ -39,6 +39,8 @@ A personal productivity tracker (like Whoop's strain score, but for productivity
 - Best week ever = finished weeks only.
 - Weeks entirely before the first-ever log show "–", not 0%.
 - Ring stays full past 200%; the number keeps climbing.
+- Today screen does NOT show the weekly score (Sully removed it); weekly lives on Calendar and Stats. Main button reads "Log an activity".
+- Log form date defaults to the day being viewed.
 - Extras: "Last backup N days ago" in Settings (red after 7 days); warn that iOS home-screen app storage is separate from Safari's.
 
 ## Tests
