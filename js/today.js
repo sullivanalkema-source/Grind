@@ -54,8 +54,10 @@
     $('list-title').textContent = (key === today ? "Today's" : $('day-label').textContent + "'s") + ' activities';
     const list = $('entry-list');
     list.innerHTML = '';
-    for (const entry of dayEntries) list.appendChild(entryRow(entry));
-    $('entry-empty').hidden = dayEntries.length > 0;
+    const logged = dayEntries.filter(e => { const a = S.getActivity(e.type); return !a || a.unit !== 'check'; });
+    for (const entry of logged) list.appendChild(entryRow(entry));
+    $('entry-empty').hidden = logged.length > 0;
+    renderWins(dayEntries, key);
     $('entry-empty').textContent = key === today
       ? 'Nothing logged yet. Tap “Log an activity” to start.'
       : 'Nothing logged this day.';
@@ -222,17 +224,24 @@
 
   // Build the activity buttons and quick-time buttons from config.js,
   // so adding an activity there makes it appear here automatically.
-  GRIND_CONFIG.activities.forEach(a => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'type-btn';
-    b.dataset.type = a.id;
-    b.style.setProperty('--act', a.color || 'currentColor');
-    b.innerHTML = GrindIcons.forActivity(a);
-    b.append(a.label);
-    b.addEventListener('click', () => selectType(a.id));
-    $('type-grid').appendChild(b);
-  });
+  // (Rebuilt each time the form opens, so hidden/new activities show up right.)
+  function buildTypeGrid(currentType) {
+    $('type-grid').innerHTML = '';
+    S.visibleActivities()
+      .filter(a => a.unit !== 'check' || a.id === currentType) // small wins are tapped on Today instead
+      .concat(currentType && !S.visibleActivities().some(a => a.id === currentType) && S.getActivity(currentType) ? [S.getActivity(currentType)] : [])
+      .forEach(a => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'type-btn';
+        b.dataset.type = a.id;
+        b.style.setProperty('--act', a.color || 'currentColor');
+        b.innerHTML = GrindIcons.forActivity(a);
+        b.append(a.label);
+        b.addEventListener('click', () => selectType(a.id));
+        $('type-grid').appendChild(b);
+      });
+  }
   GRIND_CONFIG.quickTimes.concat(['custom']).forEach(min => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -257,6 +266,7 @@
   function openSheet(entry) {
     editingId = entry ? entry.id : null;
     selectedType = entry ? entry.type : null;
+    buildTypeGrid(selectedType);
     selectedMinutes = null;
     customTime = false;
     $('custom-hours').value = '';
@@ -299,7 +309,7 @@
     const activity = S.getActivity(selectedType);
     if (!activity) return { error: 'Pick an activity type.' };
 
-    if (activity.unit === 'session') return { amount: 1 };
+    if (activity.unit === 'session' || activity.unit === 'check') return { amount: 1 };
 
     if (activity.unit === 'distance' || activity.unit === 'count') {
       const text = $('number-input').value.trim().replace(',', '.'); // allow "2,5" too
@@ -335,7 +345,7 @@
       $('number-input').inputMode = isCount ? 'numeric' : 'decimal'; // iPhone keypad with or without a "."
       $('number-input').placeholder = isCount ? '0' : '0.0';
     }
-    $('amount-session').hidden = !activity || activity.unit !== 'session';
+    $('amount-session').hidden = !activity || (activity.unit !== 'session' && activity.unit !== 'check');
     $('custom-time').hidden = !customTime;
 
     updatePreview();
@@ -353,9 +363,14 @@
 
     const date = $('entry-date').value || currentDay();
     const others = GrindStorage.entries().filter(e => e.date === date && e.id !== editingId);
-    const points = S.entryPoints({ type: selectedType, amount });
+    // Editing without changing the type keeps the entry's saved rate; otherwise today's rate.
+    const editing = editingId && GrindStorage.entries().find(e => e.id === editingId);
+    const rate = editing && editing.type === selectedType && typeof editing.rate === 'number' ? editing.rate
+      : editing && editing.type === selectedType ? undefined : S.rateFor(selectedType);
+    const draft = { type: selectedType, amount, rate };
+    const points = S.entryPoints(draft);
     const before = S.dayScore(others);
-    const after = S.dayScore(others.concat([{ type: selectedType, amount }]));
+    const after = S.dayScore(others.concat([draft]));
 
     const strong = document.createElement('strong');
     strong.textContent = '+' + GrindApp.formatPoints(points) + ' points';
@@ -491,6 +506,49 @@
     if (badgesThatWeek.length) line('Badges earned:', badgesThatWeek.map(b => b.name).join(', '));
     card.append(close, h, big, lines);
     card.hidden = false;
+  }
+
+  /* ================= SMALL WINS =================
+     One tap = done for the day (tap again to undo). Each adds its %,
+     up to the daily cap from Settings.                                */
+  function renderWins(dayEntries, key) {
+    const wins = S.visibleActivities().filter(a => a.unit === 'check');
+    $('wins').hidden = wins.length === 0;
+    if (!wins.length) return;
+    const doneTypes = new Set(dayEntries.filter(e => { const a = S.getActivity(e.type); return a && a.unit === 'check'; }).map(e => e.type));
+    const total = S.breakdown(dayEntries).find(c => c.id === 'life');
+    const cap = S.smallWinsCap();
+    $('wins-total').textContent = GrindApp.formatPoints(total ? total.points : 0) + ' / ' + cap + '%';
+    $('wins-total').classList.toggle('maxed', !!total && total.points >= cap - 1e-9);
+    const grid = $('wins-grid');
+    grid.innerHTML = '';
+    wins.forEach(a => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'win' + (doneTypes.has(a.id) ? ' done' : '');
+      b.style.setProperty('--act', a.color || 'var(--accent)');
+      b.setAttribute('aria-pressed', doneTypes.has(a.id));
+      b.innerHTML = GrindIcons.forActivity(doneTypes.has(a.id) ? { icon: 'check' } : a);
+      const label = document.createElement('span');
+      label.className = 'win-label';
+      label.textContent = a.label;
+      const pts = document.createElement('span');
+      pts.className = 'win-pts';
+      pts.textContent = '+' + GrindApp.formatPoints(S.rateFor(a)) + '%';
+      b.append(label, pts);
+      b.addEventListener('click', () => toggleWin(a.id, key));
+      grid.appendChild(b);
+    });
+  }
+
+  function toggleWin(typeId, key) {
+    const existing = GrindStorage.entries().filter(e => e.date === key && e.type === typeId);
+    const before = snapshot();
+    if (existing.length) existing.forEach(e => GrindStorage.deleteEntry(e.id));
+    else GrindStorage.addEntry({ date: key, type: typeId, amount: 1 });
+    if (navigator.vibrate) navigator.vibrate(15);
+    render();
+    if (!existing.length) cheer(before);
   }
 
   /* ================= CELEBRATIONS ================= */

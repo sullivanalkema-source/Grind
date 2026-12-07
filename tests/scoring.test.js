@@ -151,7 +151,7 @@
   });
 
   test('Unknown activity type earns 0 instead of crashing', () => {
-    close(S.entryPoints({ date: day, type: 'practice', amount: 60 }), 0);
+    close(S.entryPoints({ date: day, type: 'underwater-basket-weaving', amount: 60 }), 0);
   });
 
   test('Nothing is capped: 300 raw -> 200%', () => {
@@ -410,6 +410,60 @@
     const entries = D.weekDays('2026-11-30').flatMap(d => pointsDay(100, d)); // Mon–Sun all 100
     equal(S.badges(entries, '2026-12-06').find(x => x.id === 'perfect-week').earned, false); // Sunday not over
     equal(S.badges(entries, '2026-12-07').find(x => x.id === 'perfect-week').date, '2026-12-06');
+  });
+
+  /* ================= DIFFICULTY + SMALL WINS + CUSTOM ACTIVITIES ================= */
+
+  test('Difficulty changes the rate for new entries (Hard: study 15/hr, run 7.5/mi)', () => {
+    S.setProfile({ difficulty: 'hard' });
+    close(S.rateFor('study'), 15);
+    close(S.rateFor('run'), 7.5);
+    close(S.rateFor('bed'), 2); // small wins don't scale
+    S.setProfile({});
+  });
+
+  test('An entry keeps the rate it was logged at, whatever the difficulty is now', () => {
+    const e = { date: day, type: 'study', amount: 60, rate: 30 }; // logged on Easy
+    S.setProfile({ difficulty: 'beast' });
+    close(S.entryPoints(e), 30);
+    close(S.entryPoints({ date: day, type: 'study', amount: 60 }), 20); // old entry, no saved rate = config value
+    S.setProfile({});
+  });
+
+  test('Custom difficulty uses the points you typed', () => {
+    S.setProfile({ difficulty: 'custom', customPoints: { study: 40, bed: 5 } });
+    close(S.rateFor('study'), 40);
+    close(S.rateFor('bed'), 5);
+    close(S.rateFor('homework'), 20); // not typed: config value
+    S.setProfile({});
+  });
+
+  test('Small wins add their % and are capped at 10 a day together', () => {
+    const wins = ['bed', 'clean', 'walk', 'meditate', 'nophone', 'water'].map(t => ({ date: day, type: t, amount: 1 })); // 13
+    close(S.rawPoints(wins), 10);
+    close(S.rawPoints(wins.slice(0, 2)), 5);
+    close(S.rawPoints(wins.concat([work(60)])), 30);
+    close(S.breakdown(wins).find(c => c.id === 'life').points, 10);
+  });
+
+  test('Small-wins cap can be changed in settings', () => {
+    S.setProfile({ smallWinsCap: 4 });
+    close(S.rawPoints(['bed', 'clean'].map(t => ({ date: day, type: t, amount: 1 }))), 4);
+    S.setProfile({});
+  });
+
+  test('Your own activity scores and gets its own breakdown group', () => {
+    S.setProfile({ customActivities: [{ id: 'c_piano', label: 'Piano', category: 'c_piano', unit: 'time', points: 15 }] });
+    close(S.entryPoints({ date: day, type: 'c_piano', amount: 120 }), 30);
+    equal(S.breakdown([{ date: day, type: 'c_piano', amount: 120 }])[0].label, 'Piano');
+    S.setProfile({});
+  });
+
+  test('Hidden activities drop out of the visible list but keep scoring', () => {
+    S.setProfile({ hidden: ['job'] });
+    equal(S.visibleActivities().some(a => a.id === 'job'), false);
+    close(S.entryPoints({ date: day, type: 'job', amount: 60 }), 10);
+    S.setProfile({});
   });
 
   /* ================= INPUT CHECKING ================= */

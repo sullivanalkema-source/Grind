@@ -10,8 +10,11 @@
      {
        version: 1,                 // lets future versions upgrade old data
        entries: [ ...every activity you've logged... ],
-       lastBackup: '2026-12-07T...' or null
+       lastBackup: '2026-12-07T...' or null,
+       settings: { difficulty, customPoints, customActivities, hidden, smallWinsCap }
      }
+   Each entry also saves `rate`: what one hour/mile/lift/page was worth
+   when you logged it, so changing difficulty never rewrites the past.
    ===================================================================== */
 
 const GrindStorage = (function () {
@@ -24,7 +27,30 @@ const GrindStorage = (function () {
   let available = true;
 
   function emptyData() {
-    return { version: 1, entries: [], lastBackup: null };
+    return { version: 1, entries: [], lastBackup: null, settings: emptySettings() };
+  }
+
+  function emptySettings() {
+    return { difficulty: GRIND_CONFIG.defaultDifficulty, customPoints: {}, customActivities: [], hidden: [], smallWinsCap: null };
+  }
+
+  // Keeps only settings that make sense (a broken backup can't break the app).
+  function normalizeSettings(raw) {
+    const clean = emptySettings();
+    if (!raw || typeof raw !== 'object') return clean;
+    const levels = GRIND_CONFIG.difficulties.map(d => d.id).concat(['custom']);
+    if (levels.includes(raw.difficulty)) clean.difficulty = raw.difficulty;
+    if (raw.customPoints && typeof raw.customPoints === 'object') {
+      Object.entries(raw.customPoints).forEach(([k, v]) => { if (typeof v === 'number' && Number.isFinite(v) && v >= 0) clean.customPoints[k] = v; });
+    }
+    if (Array.isArray(raw.customActivities)) {
+      clean.customActivities = raw.customActivities.filter(a =>
+        a && typeof a.id === 'string' && typeof a.label === 'string' &&
+        ['time', 'session', 'count', 'check'].includes(a.unit) && typeof a.points === 'number');
+    }
+    if (Array.isArray(raw.hidden)) clean.hidden = raw.hidden.filter(x => typeof x === 'string');
+    if (typeof raw.smallWinsCap === 'number' && raw.smallWinsCap >= 0) clean.smallWinsCap = raw.smallWinsCap;
+    return clean;
   }
 
   // Reads all data. Never crashes: bad or missing data gives an empty start.
@@ -37,6 +63,7 @@ const GrindStorage = (function () {
       available = false;
       memoryCopy = emptyData();
     }
+    GrindScoring.setProfile(memoryCopy.settings); // scoring needs your difficulty etc.
     return memoryCopy;
   }
 
@@ -49,6 +76,7 @@ const GrindStorage = (function () {
       );
     }
     if (data && typeof data.lastBackup === 'string') clean.lastBackup = data.lastBackup;
+    clean.settings = normalizeSettings(data && data.settings);
     return clean;
   }
 
@@ -71,7 +99,11 @@ const GrindStorage = (function () {
   }
 
   function addEntry(fields) {
-    const entry = { id: newId(), date: fields.date, type: fields.type, amount: fields.amount, note: fields.note || '', createdAt: new Date().toISOString() };
+    const entry = {
+      id: newId(), date: fields.date, type: fields.type, amount: fields.amount, note: fields.note || '',
+      rate: GrindScoring.rateFor(fields.type), // locked in at today's difficulty
+      createdAt: new Date().toISOString(),
+    };
     load().entries.push(entry);
     save();
     return entry;
@@ -80,6 +112,8 @@ const GrindStorage = (function () {
   function updateEntry(id, fields) {
     const entry = load().entries.find(e => e.id === id);
     if (!entry) return null;
+    // Changing the type means a new rate; just fixing the amount keeps the old one.
+    if (fields.type !== entry.type) entry.rate = GrindScoring.rateFor(fields.type);
     Object.assign(entry, { date: fields.date, type: fields.type, amount: fields.amount, note: fields.note || '' });
     save();
     return entry;
@@ -101,6 +135,7 @@ const GrindStorage = (function () {
       version: 1,
       exportedAt: new Date().toISOString(),
       entries: data.entries,
+      settings: data.settings,
     }, null, 2);
   }
 
@@ -127,13 +162,28 @@ const GrindStorage = (function () {
   // Swaps ALL current data for new data (used by import).
   function replaceAll(data) {
     memoryCopy = data;
+    GrindScoring.setProfile(data.settings);
     save();
   }
 
-  // Deletes everything.
+  // Deletes everything (entries and settings).
   function resetAll() {
     memoryCopy = emptyData();
+    GrindScoring.setProfile(memoryCopy.settings);
     save();
+  }
+
+  /* ---------------- Settings ---------------- */
+  function settings() {
+    return load().settings;
+  }
+  // Changes some settings, e.g. updateSettings({ difficulty: 'hard' }).
+  function updateSettings(patch) {
+    const data = load();
+    data.settings = normalizeSettings(Object.assign({}, data.settings, patch));
+    GrindScoring.setProfile(data.settings);
+    save();
+    return data.settings;
   }
 
   /* ---------------- Study timer ----------------
@@ -158,6 +208,7 @@ const GrindStorage = (function () {
 
   return {
     load, save, entries, addEntry, updateEntry, deleteEntry, isAvailable, normalize, emptyData, KEY,
+    settings, updateSettings,
     exportText, markBackedUp, parseBackup, replaceAll, resetAll, getTimer, setTimer,
   };
 })();

@@ -21,6 +21,26 @@ const GrindIcons = (function () {
     shoe: '<path d="M3 16.5V12l3-1 2.5-4 3 1.5-1 2.5 4 2 6 1.5a2 2 0 0 1 1.5 2v1H3z"/><path d="M3 19.5h18.5"/><path d="M11 13l1-1.5M13.5 14l1-1.5"/>',
     // Reading: an open book
     book: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/>',
+    // Projects: code brackets
+    code: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4.5l-3 15"/>',
+    // Job shift: a briefcase
+    briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8.5 7V5a1.5 1.5 0 0 1 1.5-1.5h4A1.5 1.5 0 0 1 15.5 5v2M3 12.5h18"/>',
+    // Practice: a whistle
+    whistle: '<circle cx="9" cy="14" r="5.5"/><path d="M12.5 9.8L21 6.5V11l-6 2.2"/><circle cx="9" cy="14" r="1.5"/>',
+    // --- Small wins ---
+    bed: '<path d="M3 18V6M3 14h18v4M21 14v-2.5A2.5 2.5 0 0 0 18.5 9H11v5"/><circle cx="7" cy="11" r="1.8"/>',
+    broom: '<path d="M19 3l-7.5 7.5"/><path d="M11.5 10.5c-2 0-4 1-5.5 2.5L3 21l8-3c1.5-1.5 2.5-3.5 2.5-5.5z"/><path d="M7 17l2-2"/>',
+    walk: '<circle cx="13" cy="4.5" r="1.8"/><path d="M11 21l2-6-2.5-2.5 1-5 3.5 3 3 1M10.5 7.5L7 10v3.5M13 15l3 6"/>',
+    leaf: '<path d="M5 19c0-8 5-14 15-15-1 10-7 15-15 15z"/><path d="M5 19c3-4 6-7 10-9"/>',
+    moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    drop: '<path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10 12 3 12 3z"/>',
+    // --- Extra choices for your own activities ---
+    star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+    music: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+    heart: '<path d="M12 20s-8-4.6-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.4 12 20 12 20z"/>',
+    brush: '<path d="M20 4L11 13"/><path d="M11 13c-3 0-4.5 2-4.5 4S5 20 3 20c5 1.5 10-.5 10-4.5z"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+
     // --- Badges, streak and timer ---
     flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
     bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',

@@ -6,9 +6,9 @@
    calendar colors, stats) updates to match. No other file hard-codes
    these numbers.
 
-   Note: scores are re-calculated from what you logged every time the
-   app opens. So if you change a value here, your PAST days get
-   re-scored with the new value too.
+   Note: each entry remembers the points rate it was logged at (so
+   changing difficulty in Settings never rewrites past days). Entries
+   from before that feature use the `points` values below.
    ===================================================================== */
 
 const GRIND_CONFIG = {
@@ -52,6 +52,9 @@ const GRIND_CONFIG = {
     { id: 'gym',    label: 'Gym' },
     { id: 'run',    label: 'Run' },
     { id: 'reading', label: 'Reading' },
+    { id: 'job',    label: 'Job' },
+    { id: 'sport',  label: 'Practice' },
+    { id: 'life',   label: 'Small wins' }, // capped: see smallWinsCap
   ],
 
 
@@ -64,6 +67,8 @@ const GRIND_CONFIG = {
        'distance' -> you enter miles (decimals OK); `points` = points per MILE
        'session'  -> one tap, no amount; `points` = points per session
        'count'    -> you enter a whole number (like pages); `points` = points per ONE
+       'check'    -> a "small win": one tap on Today, once a day; `points` = % it adds.
+                     All small wins together count up to `smallWinsCap` a day.
 
      word = what one of it is called ("lift", "page"). The app adds an
      "s" for more than one: "5 lifts", "120 pages".
@@ -84,7 +89,41 @@ const GRIND_CONFIG = {
     { id: 'gym',      label: 'Gym',         category: 'gym',    unit: 'session',  points: 20, word: 'lift', color: '#ff7a45', icon: 'dumbbell' },    // 20 points per gym session
     { id: 'run',      label: 'Run',         category: 'run',    unit: 'distance', points: 10, color: '#3ee08a', icon: 'shoe' }, // 10 points per mile
     { id: 'reading',  label: 'Reading',     category: 'reading', unit: 'count',   points: 3 / 5, word: 'page', color: '#ffd23f', icon: 'book' }, // 3 points per 5 pages (0.6 per page)
+    { id: 'coding',   label: 'Projects',    category: 'work',   unit: 'time',     points: 20, color: '#22d3ee', icon: 'code' },     // coding, building, creative projects
+    { id: 'job',      label: 'Job shift',   category: 'job',    unit: 'time',     points: 10, color: '#94a3b8', icon: 'briefcase' },
+    { id: 'practice', label: 'Practice',    category: 'sport',  unit: 'time',     points: 20, color: '#e11d48', icon: 'whistle' },  // team / sport practice
+
+    // Small wins: one tap each on Today, worth a few %, capped together.
+    { id: 'bed',      label: 'Make bed',    category: 'life',   unit: 'check',    points: 2, color: '#a78bfa', icon: 'bed' },
+    { id: 'clean',    label: 'Clean room',  category: 'life',   unit: 'check',    points: 3, color: '#2dd4bf', icon: 'broom' },
+    { id: 'walk',     label: 'Quick walk',  category: 'life',   unit: 'check',    points: 3, color: '#84cc16', icon: 'walk' },
+    { id: 'meditate', label: 'Meditate',    category: 'life',   unit: 'check',    points: 2, color: '#34d399', icon: 'leaf' },
+    { id: 'nophone',  label: 'No phone in bed', category: 'life', unit: 'check',  points: 2, color: '#818cf8', icon: 'moon' },
+    { id: 'water',    label: 'Drink water', category: 'life',   unit: 'check',    points: 1, color: '#38bdf8', icon: 'drop' },
   ],
+
+  /* ---------------- Small wins cap ----------------
+     All small wins in one day add up to at most this many points (%),
+     so habits help your score without replacing real work.
+     You can change it in Settings.                                     */
+  smallWinsCap: 10,
+
+
+  /* ---------------- Difficulty ----------------
+     Picked in Settings. Multiplies every activity's points (except
+     small wins). "Custom" (also in Settings) lets you type each value.
+     Changes only apply to things you log from then on.               */
+  difficulties: [
+    { id: 'easy',   label: 'Easy',   multiplier: 1.5 },  // an hour of study = 30
+    { id: 'normal', label: 'Normal', multiplier: 1 },    // an hour of study = 20
+    { id: 'hard',   label: 'Hard',   multiplier: 0.75 }, // an hour of study = 15
+    { id: 'beast',  label: 'Beast',  multiplier: 0.5 },  // an hour of study = 10
+  ],
+  defaultDifficulty: 'normal',
+
+  /* Choices offered when you add your own activity in Settings. */
+  customIcons: ['star', 'music', 'heart', 'code', 'brush', 'book', 'leaf', 'bolt', 'target', 'walk', 'briefcase', 'drop'],
+  customColors: ['#1fb6ff', '#8b5cf6', '#f472b6', '#ff7a45', '#3ee08a', '#ffd23f', '#22d3ee', '#e11d48'],
 
 
   /* ---------------- Calendar colors ----------------
@@ -150,10 +189,7 @@ const GRIND_CONFIG = {
     { id: 'regular',     name: 'Regular',        desc: 'Log on 30 different days',    kind: 'logs',      days: 30,   icon: 'calendar' },
   ],
 
-
-  /* ---------------- Study timer ----------------
-     Activities you can time with the Start/Stop timer (must be 'time' unit). */
-  timerActivities: ['study', 'homework', 'act'],
+  // The Timer tab offers every activity you track by time (that isn't hidden).
 };
 
 // Lets the automated tests (which run outside a browser) read this file.

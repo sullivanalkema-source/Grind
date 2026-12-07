@@ -94,6 +94,15 @@
         <button class="primary-btn" id="log-btn">Log an activity</button>
       </div>
 
+      <!-- Small wins: one-tap habits (built by today.js from config + Settings) -->
+      <section class="wins" id="wins" hidden>
+        <div class="wins-head">
+          <h2 class="list-title">Small wins</h2>
+          <span class="wins-total" id="wins-total"></span>
+        </div>
+        <div class="wins-grid" id="wins-grid"></div>
+      </section>
+
       <h2 class="list-title" id="list-title">Today's activities</h2>
       <ul id="entry-list" class="entry-list"></ul>
       <p id="entry-empty" class="empty-note muted">Nothing logged yet. Tap “Log an activity” to start.</p>
@@ -261,6 +270,34 @@
     <div class="sheet-handle"></div>
     <h2>Settings</h2>
 
+    <!-- Difficulty + activities (built by js/customize.js) -->
+    <div class="settings-card">
+      <div class="settings-title">Difficulty</div>
+      <div class="seg" id="diff-seg"></div>
+      <div class="diff-example" id="diff-example"></div>
+      <div class="custom-points" id="custom-points" hidden></div>
+      <p class="settings-note muted">Changes count from now on. Days you already logged keep their points.</p>
+    </div>
+
+    <div class="settings-card">
+      <div class="settings-title">Activities</div>
+      <p class="settings-note muted">Turn off what you don't do. Small wins add up to
+        <input type="number" class="cap-input" id="wins-cap" inputmode="numeric" min="0" max="100"> % a day at most.</p>
+      <div class="act-list" id="act-list"></div>
+      <button type="button" class="secondary-btn" id="add-act-btn">+ Add your own</button>
+      <form class="add-act" id="add-act-form" hidden novalidate>
+        <label class="field"><span>Name</span><input type="text" id="aa-name" maxlength="24" placeholder="e.g. Piano"></label>
+        <div class="field"><span>How it counts</span><div class="seg" id="aa-unit"></div></div>
+        <label class="field" id="aa-word-field" hidden><span>One of it is called</span><input type="text" id="aa-word" maxlength="14" placeholder="e.g. song"></label>
+        <label class="field"><span id="aa-points-label">Points per hour</span><input type="number" id="aa-points" inputmode="decimal" min="0" step="any"></label>
+        <div class="field"><span>Icon</span><div class="pick-row" id="aa-icons"></div></div>
+        <div class="field"><span>Color</span><div class="pick-row" id="aa-colors"></div></div>
+        <p class="form-error" id="aa-error"></p>
+        <button type="submit" class="primary-btn">Add activity</button>
+        <button type="button" class="text-btn" id="aa-cancel">Cancel</button>
+      </form>
+    </div>
+
     <div class="settings-card">
       <div class="settings-row">
         <div>
@@ -311,5 +348,6 @@
   <script src="js/stats.js"></script>
   <script src="js/timer.js"></script>
   <script src="js/badges.js"></script>
+  <script src="js/customize.js"></script>
 </body>
 </html>

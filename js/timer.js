@@ -14,7 +14,9 @@ const GrindTimer = (function () {
 
   const LAP_MINUTES = 60;                 // one full trip around the ring = 1 hour
   const CIRC = 2 * Math.PI * 86;          // ring circumference (r = 86)
-  let picked = GRIND_CONFIG.timerActivities[0];
+  // Every activity tracked by time that you haven't hidden.
+  const timeable = () => S.visibleActivities().filter(a => a.unit === 'time');
+  let picked = 'study';
   let tickHandle = null;
 
   // "1:05:09" or "4:09"
@@ -29,34 +31,34 @@ const GrindTimer = (function () {
 
   /* ---------------- Activity picker ---------------- */
 
-  const pickerButtons = {};
-  GRIND_CONFIG.timerActivities.forEach(id => {
-    const a = S.getActivity(id);
-    if (!a) return;
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'type-btn';
-    b.style.setProperty('--act', a.color || 'currentColor');
-    b.innerHTML = GrindIcons.forActivity(a);
-    b.append(a.label);
-    b.addEventListener('click', () => { picked = id; render(); });
-    pickerButtons[id] = b;
-    $('timer-types').appendChild(b);
-  });
+  // Rebuilt on every render so hidden / new activities show up.
+  function buildPicker(lockedId) {
+    const box = $('timer-types');
+    box.innerHTML = '';
+    timeable().forEach(a => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'type-btn' + (a.id === (lockedId || picked) ? ' selected' : '');
+      b.style.setProperty('--act', a.color || 'currentColor');
+      b.innerHTML = GrindIcons.forActivity(a);
+      b.append(a.label);
+      b.disabled = !!lockedId && a.id !== lockedId;
+      b.addEventListener('click', () => { picked = a.id; render(); });
+      box.appendChild(b);
+    });
+  }
 
   /* ---------------- Draw the screen ---------------- */
 
   function render() {
     const timer = GrindStorage.getTimer();
+    if (!timer && !timeable().some(a => a.id === picked) && timeable().length) picked = timeable()[0].id;
     const id = timer ? timer.type : picked;
     const a = S.getActivity(id);
     const color = (a && a.color) || 'var(--accent)';
 
     // Picker: highlight the choice; locked while a timer runs.
-    Object.entries(pickerButtons).forEach(([key, b]) => {
-      b.classList.toggle('selected', key === id);
-      b.disabled = !!timer && key !== id;
-    });
+    buildPicker(timer ? timer.type : null);
 
     $('tring-wrap').style.setProperty('--act', color);
     $('tring-wrap').classList.toggle('running', !!timer);
@@ -69,7 +71,7 @@ const GrindTimer = (function () {
       $('timer-status').append((a ? a.label : 'Timer') + ' · started ' +
         new Date(timer.startedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }));
     } else {
-      $('timer-status').textContent = 'One lap around the ring = 1 hour = ' + (a ? a.points : 20) + ' points';
+      $('timer-status').textContent = 'One lap around the ring = 1 hour = ' + GrindApp.formatPoints(S.rateFor(a)) + ' points';
     }
     tick();
   }
@@ -82,7 +84,7 @@ const GrindTimer = (function () {
 
     $('tring-time').textContent = clock(ms);
     const a = S.getActivity(timer ? timer.type : picked);
-    const pts = timer && a ? Math.floor(minutes / 60 * a.points) : 0;
+    const pts = timer && a ? Math.floor(minutes / 60 * S.rateFor(a)) : 0;
     $('tring-caption').textContent = timer ? '+' + pts + ' points so far' : 'Ready';
     // Fill the ring for the current hour; past an hour it starts a new lap.
     const lapFrac = timer ? (minutes % LAP_MINUTES) / LAP_MINUTES : 0;

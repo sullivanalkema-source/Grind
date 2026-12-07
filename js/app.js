@@ -154,6 +154,7 @@ const GrindApp = (function () {
     const n = Number(entry.amount);
     if (activity.unit === 'time') return formatMinutes(n);
     if (activity.unit === 'distance') return n + ' mi';
+    if (activity.unit === 'check') return 'Done';
     return plural(n, activity.word || 'session');
   }
 
@@ -162,6 +163,7 @@ const GrindApp = (function () {
     const round1 = x => Math.round(x * 10) / 10; // one decimal place
     if (activity.unit === 'time') { const h = round1(amount / 60); return h + (h === 1 ? ' hr' : ' hrs'); }
     if (activity.unit === 'distance') { const m = round1(amount); return m + (m === 1 ? ' mile' : ' miles'); }
+    if (activity.unit === 'check') return plural(Math.round(amount), 'time');
     return plural(Math.round(amount), activity.word || 'session');
   }
 

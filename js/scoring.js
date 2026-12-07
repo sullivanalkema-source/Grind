@@ -23,35 +23,99 @@ const GrindScoring = (function () {
   const Dates  = typeof GrindDates   !== 'undefined' ? GrindDates   : require('./dates.js');
 
 
+  /* ---------------- Your settings (the "profile") ----------------
+     Difficulty, custom point values, your own activities and hidden
+     ones. Storage hands these over with setProfile() when it loads.
+     The tests start with the defaults below.                        */
+  function defaultProfile() {
+    return { difficulty: config.defaultDifficulty, customPoints: {}, customActivities: [], hidden: [], smallWinsCap: null };
+  }
+  let profile = defaultProfile();
+  function setProfile(p) { profile = Object.assign(defaultProfile(), p || {}); }
+  function getProfile() { return profile; }
+
+
   /* ---------------- Activity lookups ---------------- */
+
+  // Built-in activities plus the ones you added yourself.
+  function allActivities() {
+    return config.activities.concat(profile.customActivities || []);
+  }
+
+  // The ones you haven't hidden (what the log form and Timer offer).
+  function visibleActivities() {
+    return allActivities().filter(a => !a.archived && !(profile.hidden || []).includes(a.id));
+  }
+
+  // Categories for the breakdown line: config's plus one per custom
+  // activity that has its own group.
+  function allCategories() {
+    const extra = (profile.customActivities || []).filter(a => a.category === a.id).map(a => ({ id: a.id, label: a.label }));
+    return config.categories.concat(extra);
+  }
 
   // Finds an activity type's settings by its id (e.g. 'study').
   function getActivity(typeId) {
-    return config.activities.find(a => a.id === typeId) || null;
+    return allActivities().find(a => a.id === typeId) || null;
+  }
+
+  // The difficulty multiplier you picked (1 for Normal or Custom).
+  function multiplier() {
+    const d = config.difficulties.find(x => x.id === profile.difficulty);
+    return d ? d.multiplier : 1;
+  }
+
+  // What an activity is worth RIGHT NOW (per hour / mile / lift / page,
+  // or % for a small win), with your difficulty applied.
+  // New entries save this number, so later changes never touch them.
+  function rateFor(activityOrId) {
+    const a = typeof activityOrId === 'string' ? getActivity(activityOrId) : activityOrId;
+    if (!a) return 0;
+    const custom = profile.customPoints || {};
+    if (profile.difficulty === 'custom' && typeof custom[a.id] === 'number') return custom[a.id];
+    if (a.unit === 'check') return a.points; // small wins don't scale with difficulty
+    if (profile.difficulty === 'custom') return a.points;
+    return a.points * multiplier();
   }
 
 
   /* ---------------- One entry ---------------- */
 
-  // Points earned by a single logged entry.
+  // Points earned by a single logged entry. Uses the rate saved on the
+  // entry; entries from before difficulty existed use the config value.
   function entryPoints(entry) {
     const activity = getActivity(entry.type);
     if (!activity) return 0; // unknown type (e.g. deleted from config): worth nothing
 
+    const rate = typeof entry.rate === 'number' && Number.isFinite(entry.rate) ? entry.rate : activity.points;
     const amount = Number(entry.amount) || 0;
-    if (activity.unit === 'time')     return (amount * activity.points) / 60; // minutes -> hours
-    if (activity.unit === 'distance') return amount * activity.points;        // miles
-    if (activity.unit === 'session')  return amount * activity.points;        // sessions (usually 1)
-    if (activity.unit === 'count')    return amount * activity.points;        // pages, etc.
+    if (activity.unit === 'time')     return (amount * rate) / 60; // minutes -> hours
+    if (activity.unit === 'distance') return amount * rate;        // miles
+    if (activity.unit === 'session')  return amount * rate;        // sessions (usually 1)
+    if (activity.unit === 'count')    return amount * rate;        // pages, etc.
+    if (activity.unit === 'check')    return rate;                 // small win: done = its %
     return 0;
+  }
+
+  const isSmallWin = entry => { const a = getActivity(entry.type); return !!a && a.unit === 'check'; };
+  function smallWinsCap() {
+    return typeof profile.smallWinsCap === 'number' ? profile.smallWinsCap : config.smallWinsCap;
+  }
+
+  // Each entry's points AFTER the small-wins cap (for one day's entries).
+  // If small wins add up past the cap, each is shrunk by the same share.
+  function cappedPoints(entries) {
+    const winsTotal = entries.filter(isSmallWin).reduce((sum, e) => sum + entryPoints(e), 0);
+    const scale = winsTotal > smallWinsCap() ? smallWinsCap() / winsTotal : 1;
+    return entries.map(e => ({ entry: e, points: entryPoints(e) * (isSmallWin(e) ? scale : 1) }));
   }
 
 
   /* ---------------- One day ---------------- */
 
-  // Adds up all the raw points from a list of entries.
+  // Adds up all the raw points from one day's entries (small wins capped).
   function rawPoints(entries) {
-    return entries.reduce((sum, e) => sum + entryPoints(e), 0);
+    return cappedPoints(entries).reduce((sum, x) => sum + x.points, 0);
   }
 
   // Applies diminishing returns to a raw total.
@@ -71,13 +135,14 @@ const GrindScoring = (function () {
   // Raw points split by category, in config order, skipping empty ones.
   // Returns e.g. [{ id:'work', label:'Work', points:60 }, { id:'gym', ... }]
   function breakdown(entries) {
-    return config.categories
+    const capped = cappedPoints(entries);
+    return allCategories()
       .map(cat => ({
         id: cat.id,
         label: cat.label,
-        points: entries
-          .filter(e => { const a = getActivity(e.type); return a && a.category === cat.id; })
-          .reduce((sum, e) => sum + entryPoints(e), 0),
+        points: capped
+          .filter(x => { const a = getActivity(x.entry.type); return a && a.category === cat.id; })
+          .reduce((sum, x) => sum + x.points, 0),
       }))
       .filter(c => c.points > 0);
   }
@@ -262,11 +327,14 @@ const GrindScoring = (function () {
   // skipping activities with 0 points.
   function pointsByActivity(entries, fromKey = '0000-00-00', toKey = '9999-99-99') {
     const inRange = entries.filter(e => e.date >= fromKey && e.date <= toKey);
-    const rows = config.activities.map(a => ({
+    // Points per entry with each day's small-wins cap applied.
+    const pts = new Map();
+    Object.values(groupByDate(inRange)).forEach(day => cappedPoints(day).forEach(x => pts.set(x.entry, x.points)));
+    const rows = allActivities().map(a => ({
       id: a.id,
       label: a.label,
       color: a.color || '#888',
-      points: inRange.filter(e => e.type === a.id).reduce((sum, e) => sum + entryPoints(e), 0),
+      points: inRange.filter(e => e.type === a.id).reduce((sum, e) => sum + pts.get(e), 0),
       amount: inRange.filter(e => e.type === a.id).reduce((sum, e) => sum + (Number(e.amount) || 0), 0),
     })).filter(r => r.points > 0);
     const total = rows.reduce((sum, r) => sum + r.points, 0);
@@ -348,7 +416,7 @@ const GrindScoring = (function () {
   function validateAmount(typeId, amount) {
     const activity = getActivity(typeId);
     if (!activity) return { ok: false, error: 'Pick an activity type.' };
-    if (activity.unit === 'session') return { ok: true };
+    if (activity.unit === 'session' || activity.unit === 'check') return { ok: true };
 
     if (amount === '' || amount === null || amount === undefined) {
       return { ok: false, error: 'Enter an amount.' };
@@ -373,6 +441,7 @@ const GrindScoring = (function () {
 
 
   return {
+    setProfile, getProfile, allActivities, visibleActivities, allCategories, rateFor, smallWinsCap,
     getActivity, entryPoints, rawPoints, applyDiminishing, dayScore, breakdown, display,
     groupByDate, firstLogDate, scoreOn,
     weekScoreFromDays, weekSummary,
