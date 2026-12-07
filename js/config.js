@@ -68,7 +68,8 @@ const GRIND_CONFIG = {
      word = what one of it is called ("lift", "page"). The app adds an
      "s" for more than one: "5 lifts", "120 pages".
 
-     color is that activity's slice color in the Stats pie chart.
+     color is that activity's color (pie chart slice, icon badge).
+     icon is its little drawing, by name from js/icons.js.
 
      Example of adding Piano at 15 points per hour, counted as Work:
        { id: 'piano', label: 'Piano', category: 'work', unit: 'time', points: 15 },
@@ -77,12 +78,12 @@ const GRIND_CONFIG = {
      Removing an activity: entries you already logged with it stay in
      your history but earn 0 points.                                  */
   activities: [
-    { id: 'study',    label: 'Study',       category: 'work',   unit: 'time',     points: 20, color: '#1fb6ff' }, // 20 points per hour
-    { id: 'homework', label: 'Homework',    category: 'work',   unit: 'time',     points: 20, color: '#8b5cf6' }, // 20 points per hour
-    { id: 'act',      label: 'ACT Prep',    category: 'work',   unit: 'time',     points: 20, color: '#f472b6' }, // 20 points per hour
-    { id: 'gym',      label: 'Gym',         category: 'gym',    unit: 'session',  points: 20, word: 'lift', color: '#ff7a45' },    // 20 points per gym session
-    { id: 'run',      label: 'Run',         category: 'run',    unit: 'distance', points: 10, color: '#3ee08a' }, // 10 points per mile
-    { id: 'reading',  label: 'Reading',     category: 'reading', unit: 'count',   points: 3 / 5, word: 'page', color: '#ffd23f' }, // 3 points per 5 pages (0.6 per page)
+    { id: 'study',    label: 'Study',       category: 'work',   unit: 'time',     points: 20, color: '#1fb6ff', icon: 'bulb' }, // 20 points per hour
+    { id: 'homework', label: 'Homework',    category: 'work',   unit: 'time',     points: 20, color: '#8b5cf6', icon: 'pencil' }, // 20 points per hour
+    { id: 'act',      label: 'ACT Prep',    category: 'work',   unit: 'time',     points: 20, color: '#f472b6', icon: 'target' }, // 20 points per hour
+    { id: 'gym',      label: 'Gym',         category: 'gym',    unit: 'session',  points: 20, word: 'lift', color: '#ff7a45', icon: 'dumbbell' },    // 20 points per gym session
+    { id: 'run',      label: 'Run',         category: 'run',    unit: 'distance', points: 10, color: '#3ee08a', icon: 'shoe' }, // 10 points per mile
+    { id: 'reading',  label: 'Reading',     category: 'reading', unit: 'count',   points: 3 / 5, word: 'page', color: '#ffd23f', icon: 'book' }, // 3 points per 5 pages (0.6 per page)
   ],
 
 

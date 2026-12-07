@@ -1,0 +1,44 @@
+/* =====================================================================
+   ICONS — small line drawings for each activity type.
+   ---------------------------------------------------------------------
+   Each icon is an SVG drawing (shapes described with numbers on a
+   24×24 grid). In config.js, each activity picks one with `icon: 'name'`.
+   To add one, draw it on a 24×24 grid (or copy one from a free icon set
+   like Lucide) and paste its shapes here.
+   ===================================================================== */
+
+const GrindIcons = (function () {
+  const shapes = {
+    // Study: a lightbulb (ideas)
+    bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1.1 2V16h5v-.2c.1-.8.5-1.5 1.1-2A6 6 0 0 0 12 3z"/>',
+    // Homework: a pencil
+    pencil: '<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/><path d="M14.5 5.5l3 3"/>',
+    // ACT Prep: a target (aiming for a score)
+    target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
+    // Gym: a dumbbell
+    dumbbell: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',
+    // Run: a running shoe
+    shoe: '<path d="M3 16.5V12l3-1 2.5-4 3 1.5-1 2.5 4 2 6 1.5a2 2 0 0 1 1.5 2v1H3z"/><path d="M3 19.5h18.5"/><path d="M11 13l1-1.5M13.5 14l1-1.5"/>',
+    // Reading: an open book
+    book: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/>',
+    // Fallback for activities without an icon
+    dot: '<circle cx="12" cy="12" r="4"/>',
+  };
+
+  // Returns the SVG markup for an activity's icon.
+  function forActivity(activity) {
+    const name = activity && activity.icon && shapes[activity.icon] ? activity.icon : 'dot';
+    return '<svg class="act-icon" viewBox="0 0 24 24" aria-hidden="true">' + shapes[name] + '</svg>';
+  }
+
+  // A round colored badge with the icon inside, using the activity's color.
+  function badge(activity) {
+    const span = document.createElement('span');
+    span.className = 'act-badge';
+    span.style.setProperty('--act', (activity && activity.color) || '#888');
+    span.innerHTML = forActivity(activity);
+    return span;
+  }
+
+  return { forActivity, badge };
+})();

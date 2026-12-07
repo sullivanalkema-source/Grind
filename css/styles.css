@@ -31,6 +31,11 @@
   --c-green-dim: #123f26;
   --c-standout-dim: #0b3a52;
 
+  /* Fonts. --font-display is for big numbers, titles and buttons;
+     --font-body is for everything else. */
+  --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-body);
+
   --radius: 18px;
   --tabbar-h: 64px;
 
@@ -48,7 +53,7 @@ html, body {
   background: var(--bg);
   color: var(--ink);
   /* The iPhone's own font (San Francisco). Works offline, nothing to download. */
-  font: 16px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  font: 16px/1.45 var(--font-body);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent; /* no gray flash when tapping */
 }
@@ -83,7 +88,13 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
   gap: 8px;
 }
 .day-title { text-align: center; }
-#day-label { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+#day-label { font-family: var(--font-display); font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+
+/* Big numbers, titles and buttons use the display font. */
+.ring-score, .big-num, .pie-total, .ds-score, .page-head h1, .sheet h2, .primary-btn,
+.entry-points, .cal-day .score, .modal h3, #month-label, .totals td {
+  font-family: var(--font-display);
+}
 #day-sub { font-size: 13px; min-height: 18px; }
 
 .icon-btn {
@@ -103,7 +114,32 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
   aspect-ratio: 1;
   margin: 12px auto 4px;
 }
-.ring { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; } /* start at 12 o'clock; overflow lets the glow spill past the edge */
+.ring { position: relative; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+
+/* Soft glow behind the ring in the day's color */
+.ring-wrap::before {
+  content: ''; position: absolute; inset: 8%;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--ring, var(--accent)) 16%, transparent) 0%, transparent 68%);
+  transition: background 0.6s;
+}
+
+/* Tick marks: faint by default; the ones you've reached light up */
+#ring-ticks line.major { stroke: rgba(255, 255, 255, 0.28); stroke-width: 1.8; }
+#ring-ticks line { stroke: rgba(255, 255, 255, 0.12); stroke-width: 1.2; stroke-linecap: round; transition: stroke 0.4s; }
+#ring-ticks line.lit { stroke: var(--ring, var(--accent)); }
+
+/* Glowing tip dot. It spins around the center to sit at the end of the arc. */
+.ring-tip {
+  transform-origin: 100px 100px;
+  transition: transform 0.9s cubic-bezier(.25, .8, .25, 1), opacity 0.3s;
+}
+.ring .ring-tip circle {
+  fill: #fff;
+  stroke: none; /* override the thick ring outline */
+  filter: drop-shadow(0 0 4px var(--ring, var(--accent))) drop-shadow(0 0 8px var(--ring, var(--accent)));
+}
+.ring-tip.off { opacity: 0; } /* start at 12 o'clock; overflow lets the glow spill past the edge */
 .ring circle { stroke-width: 14; fill: none; }
 .ring-track { stroke: var(--ring-dim, var(--surface-2)); transition: stroke 0.6s; }
 .ring-lap1, .ring-lap2 {
@@ -187,6 +223,22 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 }
 .text-btn.danger { color: var(--danger); }
 
+/* ---------------- Activity icons ---------------- */
+
+/* Round badge: the icon in the activity's color on a tinted circle */
+.act-badge {
+  flex: none;
+  width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center;
+  color: var(--act);
+  background: color-mix(in srgb, var(--act) 16%, transparent);
+}
+.act-badge .act-icon { width: 22px; height: 22px; stroke-width: 2; }
+
+/* Icons on the activity buttons in the log form */
+.type-btn { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.type-btn .act-icon { width: 20px; height: 20px; color: var(--act); }
+
 /* ---------------- Activity list ---------------- */
 
 .list-title { font-size: 15px; font-weight: 700; color: var(--muted); margin: 26px 4px 8px; }
@@ -204,7 +256,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .entry-type { font-weight: 700; }
 .entry-meta { font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .entry-points { font-size: 18px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
-.entry svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
+.entry > svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
 .empty-note { text-align: center; padding: 8px 0; }
 
 /* ---------------- Calendar ---------------- */

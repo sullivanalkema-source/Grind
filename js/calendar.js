@@ -186,7 +186,7 @@
       const p = document.createElement('div');
       p.className = 'entry-points';
       p.textContent = '+' + GrindApp.formatPoints(S.entryPoints(entry));
-      row.append(main, p);
+      row.append(GrindIcons.badge(activity), main, p);
       // Tapping an activity jumps straight to editing it.
       row.addEventListener('click', () => {
         closeDay();

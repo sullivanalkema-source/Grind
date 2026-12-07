@@ -80,7 +80,7 @@
     pts.className = 'entry-points';
     pts.textContent = '+' + GrindApp.formatPoints(S.entryPoints(entry));
 
-    btn.append(main, pts);
+    btn.append(GrindIcons.badge(activity), main, pts);
     btn.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>');
     btn.addEventListener('click', () => openSheet(entry));
     li.appendChild(btn);
@@ -101,6 +101,25 @@
     c.style.strokeDashoffset = CIRCUMFERENCE; // start empty
   });
 
+  // 50 tick marks inside the ring, one every 2%. Every 5th (each 10%)
+  // is longer. They're drawn once; setRing() lights up the ones reached.
+  const TICKS = 50;
+  const ticks = [];
+  for (let i = 0; i < TICKS; i++) {
+    const angle = (i / TICKS) * 2 * Math.PI;
+    const major = i % 5 === 0;
+    const r1 = major ? 66 : 70, r2 = 74; // inner and outer end of the tick
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', 100 + r1 * Math.cos(angle));
+    line.setAttribute('y1', 100 + r1 * Math.sin(angle));
+    line.setAttribute('x2', 100 + r2 * Math.cos(angle));
+    line.setAttribute('y2', 100 + r2 * Math.sin(angle));
+    if (major) line.classList.add('major');
+    $('ring-ticks').appendChild(line);
+    ticks.push(line);
+  }
+  const tip = $('ring-tip');
+
   function setRing(score) {
     const threshold = GRIND_CONFIG.dailyThreshold;
     // How full each lap is, from 0 to 1. Past 200% lap 2 just stays full.
@@ -115,11 +134,21 @@
     lap1.style.transitionDelay = !goingUp && lap2Moves ? '0.6s' : '0s';
     lap2.style.transitionDelay = goingUp && lap1Moves ? '0.6s' : '0s';
 
+    // The tip dot sits at the end of whichever lap is filling. Its angle
+    // keeps counting past 360° on lap 2 so it spins forward, not backward.
+    const tipTurns = fill1(score) + fill2(score);
+    tip.classList.toggle('off', score <= 0);
+
+    // Light up the ticks you've reached (all of them past 100%).
+    const lit = Math.round(fill1(score) * TICKS);
+    ticks.forEach((t, i) => t.classList.toggle('lit', i < lit && score > 0));
+
     // A tiny pause lets the browser draw the starting point first, so
     // the very first load animates up from 0 instead of jumping.
     requestAnimationFrame(() => {
       lap1.style.strokeDashoffset = CIRCUMFERENCE * (1 - fill1(score));
       lap2.style.strokeDashoffset = CIRCUMFERENCE * (1 - fill2(score));
+      tip.style.transform = 'rotate(' + tipTurns * 360 + 'deg)';
     });
     ringScore = score;
 
@@ -191,7 +220,9 @@
     b.type = 'button';
     b.className = 'type-btn';
     b.dataset.type = a.id;
-    b.textContent = a.label;
+    b.style.setProperty('--act', a.color || 'currentColor');
+    b.innerHTML = GrindIcons.forActivity(a);
+    b.append(a.label);
     b.addEventListener('click', () => selectType(a.id));
     $('type-grid').appendChild(b);
   });
