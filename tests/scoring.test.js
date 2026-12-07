@@ -314,6 +314,27 @@
     equal(S.longestStreak({}, day), 0);
   });
 
+  /* ================= TOTALS (Stats screen) ================= */
+
+  test('Work hours add up Study + Homework + ACT Prep, by date range', () => {
+    const entries = [
+      { date: '2026-11-30', type: 'study', amount: 90 },
+      { date: '2026-12-01', type: 'homework', amount: 60 },
+      { date: '2026-12-02', type: 'act', amount: 30 },
+      { date: '2026-12-02', type: 'reading', amount: 120 }, // not work
+      { date: '2026-12-02', type: 'run', amount: 3 },        // not work
+    ];
+    close(S.totalHours(entries, 'work'), 3);                              // all time
+    close(S.totalHours(entries, 'work', '2026-12-01', '2026-12-31'), 1.5); // December
+    close(S.totalHours(entries, 'reading'), 2);
+  });
+
+  test('Miles add up decimals, by date range', () => {
+    const entries = [run(2.5, '2026-11-30'), run(3.1, '2026-12-01'), run(1.4, '2026-12-05'), gym('2026-12-05')];
+    close(S.totalMiles(entries), 7);
+    close(S.totalMiles(entries, '2026-12-01', '2026-12-31'), 4.5);
+  });
+
   /* ================= INPUT CHECKING ================= */
 
   test('Blank, zero, negative and non-number amounts are rejected', () => {

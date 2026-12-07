@@ -85,7 +85,15 @@
 
     <!-- ===================== STATS TAB (Stage 4) ===================== -->
     <section id="view-stats" class="view" hidden>
-      <p class="coming-soon muted">Stats are coming in Stage 4.</p>
+      <header class="page-head">
+        <h1>Stats</h1>
+        <button class="icon-btn" id="settings-btn" aria-label="Settings">
+          <!-- gear icon -->
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
+      </header>
+      <!-- Everything below is built by js/stats.js -->
+      <div id="stats-body"></div>
     </section>
 
   </main>
@@ -166,6 +174,37 @@
     <div class="sheet-actions"><button type="button" class="text-btn" id="ds-close">Close</button></div>
   </div>
 
+  <!-- ===================== SETTINGS SHEET (gear on Stats) ===================== -->
+  <div class="backdrop" id="settings-backdrop" hidden></div>
+  <div class="sheet" id="settings-sheet" hidden>
+    <div class="sheet-handle"></div>
+    <h2>Settings</h2>
+
+    <div class="settings-card">
+      <div class="settings-row">
+        <div>
+          <div class="settings-title">Last backup</div>
+          <div id="backup-age" class="muted"></div>
+        </div>
+      </div>
+      <button type="button" class="primary-btn" id="export-btn">Export backup</button>
+      <button type="button" class="secondary-btn" id="import-btn">Import backup</button>
+      <!-- Hidden file picker; the Import button opens it. -->
+      <input type="file" id="import-file" accept=".json,application/json" hidden>
+      <p class="settings-note muted">
+        Your data lives only on this phone. iPhone can sometimes clear it, so export a backup
+        every week and keep the file in iCloud Drive or Files.
+      </p>
+    </div>
+
+    <div class="settings-card">
+      <div class="settings-title">Danger zone</div>
+      <button type="button" class="secondary-btn danger-outline" id="reset-btn">Reset all data</button>
+    </div>
+
+    <div class="sheet-actions"><button type="button" class="text-btn" id="settings-close">Close</button></div>
+  </div>
+
   <!-- ===================== CONFIRM POP-UP =====================
        Our own "Are you sure?" box (the browser's built-in one looks out of place). -->
   <div class="modal-wrap" id="modal" hidden>
@@ -187,5 +226,6 @@
   <script src="js/app.js"></script>
   <script src="js/today.js"></script>
   <script src="js/calendar.js"></script>
+  <script src="js/stats.js"></script>
 </body>
 </html>

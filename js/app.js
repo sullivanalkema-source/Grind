@@ -65,6 +65,24 @@ const GrindApp = (function () {
     });
   }
 
+  /* ---------------- Toast ----------------
+     A small message that pops up at the bottom for 2.5 seconds,
+     e.g. "Backup saved".                                            */
+  let toastTimer = null;
+  function toast(message) {
+    let box = document.getElementById('toast');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'toast';
+      box.setAttribute('role', 'status');
+      document.body.appendChild(box);
+    }
+    box.textContent = message;
+    box.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => box.classList.remove('show'), 2500);
+  }
+
   /* ---------------- Formatting ---------------- */
 
   // 90 -> "1 hr 30 min", 45 -> "45 min", 120 -> "2 hr"
@@ -90,5 +108,5 @@ const GrindApp = (function () {
     return String(GrindScoring.display(p));
   }
 
-  return { registerScreen, refresh, showView, confirmBox, formatMinutes, formatAmount, formatPoints };
+  return { registerScreen, refresh, showView, confirmBox, toast, formatMinutes, formatAmount, formatPoints };
 })();

@@ -271,6 +271,62 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 #ds-list .entry { background: var(--surface-2); }
 #ds-close { margin-left: auto; }
 
+/* ---------------- Stats ---------------- */
+
+.page-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.page-head h1 { margin: 0; font-size: 30px; font-weight: 900; letter-spacing: -0.02em; }
+
+.stat-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-bottom: 10px; }
+.card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 10px;
+}
+.stat-grid .card { margin-bottom: 0; }
+.card-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.big-num { font-size: 34px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.big-num small { font-size: 15px; font-weight: 700; color: var(--muted); letter-spacing: 0; margin-left: 3px; }
+.card-sub { font-size: 13px; color: var(--muted); }
+.big-num.standout { color: var(--c-standout); text-shadow: 0 0 14px rgba(31, 182, 255, 0.5); }
+.big-num.green { color: var(--c-green); }
+.big-num.orange { color: var(--c-orange); }
+.big-num.red { color: var(--c-red); }
+
+.vs { display: flex; align-items: flex-end; gap: 14px; margin-top: 4px; }
+.vs .delta { margin-left: auto; font-size: 18px; font-weight: 800; }
+.delta.up { color: var(--c-green); }
+.delta.down { color: var(--c-red); }
+
+/* Totals table: rows (Work, Reading, Miles) x columns (Week, Month, All time) */
+.totals { width: 100%; border-collapse: collapse; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.totals th { font-size: 12px; font-weight: 700; color: var(--muted); text-align: right; padding: 4px 0; }
+.totals th:first-child, .totals td:first-child { text-align: left; }
+.totals td { text-align: right; padding: 7px 0; font-weight: 800; font-size: 17px; border-top: 1px solid var(--line); white-space: nowrap; }
+.totals td:first-child { font-weight: 600; font-size: 15px; }
+.totals td span { color: var(--muted); font-size: 13px; font-weight: 600; margin-left: 2px; }
+
+/* 14-day bar chart (plain HTML boxes, heights set as %) */
+.chart { position: relative; height: 170px; margin-top: 12px; display: flex; align-items: flex-end; gap: 4px; padding-bottom: 20px; }
+.chart .col { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; }
+.chart .bar { width: 100%; border-radius: 5px 5px 2px 2px; background: var(--c-empty); min-height: 3px; }
+.chart .bar.red { background: var(--c-red); }
+.chart .bar.orange { background: var(--c-orange); }
+.chart .bar.green { background: var(--c-green); }
+.chart .bar.standout { background: var(--c-standout); box-shadow: 0 0 8px rgba(31, 182, 255, 0.6); }
+.chart .day { position: absolute; bottom: -20px; font-size: 11px; color: var(--muted); }
+.chart .col.today .day { color: var(--ink); font-weight: 800; }
+.chart .line100 { position: absolute; left: 0; right: 0; border-top: 1.5px dashed rgba(255, 255, 255, 0.45); pointer-events: none; }
+.chart .line100 span { position: absolute; right: 0; top: -17px; font-size: 11px; color: var(--muted); }
+
+/* Settings sheet */
+.settings-card { background: var(--bg); border-radius: var(--radius); padding: 14px; margin: 12px 0; display: grid; gap: 10px; }
+.settings-title { font-weight: 800; }
+#backup-age.overdue { color: var(--danger); font-weight: 700; }
+.settings-note { font-size: 13px; margin: 0; }
+.secondary-btn.danger-outline { background: transparent; border: 2px solid var(--danger); color: var(--danger); }
+#settings-close { margin-left: auto; }
+
 /* ---------------- Bottom tab bar ---------------- */
 
 .tabbar {
@@ -387,6 +443,19 @@ input[type="date"] { color-scheme: dark; }
 .modal p { margin: 0 0 18px; }
 .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .modal-actions .primary-btn { min-height: 52px; font-size: 16px; }
+
+/* ---------------- Toast ---------------- */
+#toast {
+  position: fixed; left: 50%; bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 16px);
+  transform: translate(-50%, 20px);
+  background: var(--ink); color: var(--bg);
+  padding: 12px 18px; border-radius: 999px;
+  font-weight: 700; font-size: 15px;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+  z-index: 40;
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes slide-up { from { transform: translateY(100%); } }

@@ -225,6 +225,27 @@ const GrindScoring = (function () {
   }
 
 
+  /* ---------------- Totals (for Stats) ---------------- */
+
+  // Hours logged for one category (e.g. 'work') between two dates,
+  // inclusive. Leave the dates out for all time.
+  function totalHours(entries, categoryId, fromKey = '0000-00-00', toKey = '9999-99-99') {
+    const minutes = entries
+      .filter(e => e.date >= fromKey && e.date <= toKey)
+      .filter(e => { const a = getActivity(e.type); return a && a.unit === 'time' && a.category === categoryId; })
+      .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+    return minutes / 60;
+  }
+
+  // Miles from every distance activity between two dates (inclusive).
+  function totalMiles(entries, fromKey = '0000-00-00', toKey = '9999-99-99') {
+    return entries
+      .filter(e => e.date >= fromKey && e.date <= toKey)
+      .filter(e => { const a = getActivity(e.type); return a && a.unit === 'distance'; })
+      .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+  }
+
+
   /* ---------------- Input checking ---------------- */
 
   // Checks an amount before it's saved.
@@ -260,6 +281,7 @@ const GrindScoring = (function () {
     weekScoreFromDays, weekSummary,
     colorFor,
     isStreakDay, currentStreak, longestStreak, bestDay, bestWeek,
+    totalHours, totalMiles,
     validateAmount,
   };
 })();

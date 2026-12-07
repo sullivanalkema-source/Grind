@@ -91,11 +91,59 @@ const GrindStorage = (function () {
     save();
   }
 
+  /* ---------------- Backups ---------------- */
+
+  // Everything, as a JSON text file's contents.
+  function exportText() {
+    const data = load();
+    return JSON.stringify({
+      app: 'grind-score',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      entries: data.entries,
+    }, null, 2);
+  }
+
+  // Remembers when the last backup was made (shown in Settings).
+  function markBackedUp() {
+    load().lastBackup = new Date().toISOString();
+    save();
+  }
+
+  // Reads a backup file's text. Returns { data } or { error }.
+  // Doesn't change anything yet: call replaceAll(data) to actually restore.
+  function parseBackup(text) {
+    let parsed;
+    try { parsed = JSON.parse(text); }
+    catch (err) { return { error: 'That file isn\'t a Grind Score backup (it couldn\'t be read).' }; }
+    if (!parsed || parsed.app !== 'grind-score' || !Array.isArray(parsed.entries)) {
+      return { error: 'That file isn\'t a Grind Score backup.' };
+    }
+    const data = normalize(parsed);
+    data.lastBackup = load().lastBackup; // keep this device's backup date
+    return { data };
+  }
+
+  // Swaps ALL current data for new data (used by import).
+  function replaceAll(data) {
+    memoryCopy = data;
+    save();
+  }
+
+  // Deletes everything.
+  function resetAll() {
+    memoryCopy = emptyData();
+    save();
+  }
+
   // True if data is actually being saved to the device.
   function isAvailable() {
     load();
     return available;
   }
 
-  return { load, save, entries, addEntry, updateEntry, deleteEntry, isAvailable, normalize, emptyData, KEY };
+  return {
+    load, save, entries, addEntry, updateEntry, deleteEntry, isAvailable, normalize, emptyData, KEY,
+    exportText, markBackedUp, parseBackup, replaceAll, resetAll,
+  };
 })();
