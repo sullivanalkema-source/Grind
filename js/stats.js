@@ -30,6 +30,10 @@
     return c;
   }
 
+  // Which pie range is picked (index into config pieRanges). Remembered
+  // while the app is open so switching tabs doesn't reset it.
+  let pieRange = GRIND_CONFIG.pieRanges.length - 1; // default: All time
+
   /* ================= RENDER ================= */
 
   function render() {
@@ -101,6 +105,9 @@
     totals.appendChild(table);
     body.appendChild(totals);
 
+    // --- Where your points come from (pie) ---
+    body.appendChild(pieCard(entries, today));
+
     // --- 14-day chart ---
     body.appendChild(chart(byDate, today));
   }
@@ -115,6 +122,125 @@
       tr.appendChild(td);
     });
     tbody.appendChild(tr);
+  }
+
+  /* ---------------- Pie chart ----------------
+     A donut drawn with SVG circles. Trick: the circle's outline is
+     exactly 100 units long (radius 15.9155), so a slice that's 40% of
+     the points is a dash 40 units long. Each slice starts where the
+     last one ended. Changing the range just changes the dash lengths,
+     and CSS animates the change.                                       */
+  const PIE_R = 15.9155;
+
+  function pieCard(entries, today) {
+    const c = el('div', 'card');
+    const head = el('div', 'pie-head');
+    head.appendChild(el('div', 'card-label', 'Points by activity'));
+
+    // The dropdown. On iPhone it opens the native picker wheel.
+    const select = el('select', 'range-select');
+    select.setAttribute('aria-label', 'Time range');
+    GRIND_CONFIG.pieRanges.forEach((r, i) => {
+      const opt = el('option', '', r.label);
+      opt.value = i;
+      select.appendChild(opt);
+    });
+    select.value = pieRange;
+    head.appendChild(select);
+    c.appendChild(head);
+
+    const wrap = el('div', 'pie-wrap');
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 42 42');
+    svg.classList.add('pie');
+    const track = document.createElementNS(svgNS, 'circle');
+    track.setAttribute('class', 'pie-track');
+    svg.appendChild(track);
+    // One slice per activity in config.js (empty ones are just 0 long).
+    const slices = {};
+    GRIND_CONFIG.activities.forEach(a => {
+      const s = document.createElementNS(svgNS, 'circle');
+      s.setAttribute('class', 'pie-slice');
+      s.style.stroke = a.color || '#888';
+      s.style.strokeDasharray = '0 100';
+      slices[a.id] = s;
+      svg.appendChild(s);
+    });
+    [track, ...Object.values(slices)].forEach(circle => {
+      circle.setAttribute('cx', 21); circle.setAttribute('cy', 21); circle.setAttribute('r', PIE_R);
+    });
+    const center = el('div', 'pie-center');
+    wrap.append(svg, center);
+    c.appendChild(wrap);
+
+    const legend = el('ul', 'pie-legend');
+    c.appendChild(legend);
+
+    function update() {
+      const range = GRIND_CONFIG.pieRanges[pieRange];
+      const from = range.days ? D.addDays(today, -(range.days - 1)) : undefined;
+      const rows = S.pointsByActivity(entries, from, today);
+      const total = rows.reduce((sum, r) => sum + r.points, 0);
+      const pcts = wholePercents(rows.map(r => r.share));
+
+      // Slices: each starts where the previous ended. A tiny gap
+      // between slices keeps the colors crisp.
+      const gap = rows.length > 1 ? 0.6 : 0;
+      let start = 0;
+      GRIND_CONFIG.activities.forEach(a => { slices[a.id].dataset.on = ''; });
+      rows.forEach(r => {
+        const len = r.share * 100;
+        const s = slices[r.id];
+        s.style.strokeDasharray = Math.max(len - gap, 0) + ' ' + (100 - Math.max(len - gap, 0));
+        s.style.strokeDashoffset = -start;
+        s.dataset.on = '1';
+        start += len;
+      });
+      GRIND_CONFIG.activities.forEach(a => {
+        if (!slices[a.id].dataset.on) {
+          slices[a.id].style.strokeDasharray = '0 100';
+          slices[a.id].style.strokeDashoffset = -start; // collapse at the end
+        }
+      });
+
+      center.innerHTML = '';
+      center.appendChild(el('div', 'pie-total', total ? GrindApp.formatPoints(total) : '0'));
+      center.appendChild(el('div', 'pie-total-label', 'points'));
+
+      legend.innerHTML = '';
+      if (!rows.length) {
+        legend.appendChild(el('li', 'muted', 'Nothing logged in this range.'));
+      }
+      rows.forEach((r, i) => {
+        const li = el('li');
+        const dot = el('i');
+        dot.style.background = r.color;
+        li.append(dot, el('span', 'pie-name', r.label), el('span', 'pie-pts', GrindApp.formatPoints(r.points) + ' pts'), el('b', '', pcts[i] + '%'));
+        legend.appendChild(li);
+      });
+    }
+
+    select.addEventListener('change', () => {
+      pieRange = Number(select.value);
+      update();
+    });
+    // Draw after the card is on screen so the slices animate in.
+    requestAnimationFrame(() => requestAnimationFrame(update));
+    return c;
+  }
+
+  // Turns shares (0.4167, 0.25, ...) into whole percents that still add
+  // up to exactly 100, by giving the leftover points to the slices that
+  // were rounded down the most.
+  function wholePercents(shares) {
+    const raw = shares.map(s => s * 100);
+    const floors = raw.map(Math.floor);
+    let left = 100 - floors.reduce((a, b) => a + b, 0);
+    raw.map((v, i) => ({ i, rem: v - floors[i] }))
+      .sort((a, b) => b.rem - a.rem)
+      .forEach(({ i }) => { if (left > 0 && shares.length) { floors[i]++; left--; } });
+    return floors;
   }
 
   // Bar chart of the last 14 days, with a dashed line at 100%.

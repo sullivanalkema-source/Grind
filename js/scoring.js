@@ -246,6 +246,24 @@ const GrindScoring = (function () {
   }
 
 
+  // Points earned per activity type between two dates (inclusive),
+  // with each one's share of the total. Shares always add to 100%.
+  // Returns [{ id, label, color, points, share }] biggest first,
+  // skipping activities with 0 points.
+  function pointsByActivity(entries, fromKey = '0000-00-00', toKey = '9999-99-99') {
+    const inRange = entries.filter(e => e.date >= fromKey && e.date <= toKey);
+    const rows = config.activities.map(a => ({
+      id: a.id,
+      label: a.label,
+      color: a.color || '#888',
+      points: inRange.filter(e => e.type === a.id).reduce((sum, e) => sum + entryPoints(e), 0),
+    })).filter(r => r.points > 0);
+    const total = rows.reduce((sum, r) => sum + r.points, 0);
+    rows.forEach(r => { r.share = r.points / total; });
+    return rows.sort((a, b) => b.points - a.points);
+  }
+
+
   /* ---------------- Input checking ---------------- */
 
   // Checks an amount before it's saved.
@@ -281,7 +299,7 @@ const GrindScoring = (function () {
     weekScoreFromDays, weekSummary,
     colorFor,
     isStreakDay, currentStreak, longestStreak, bestDay, bestWeek,
-    totalHours, totalMiles,
+    totalHours, totalMiles, pointsByActivity,
     validateAmount,
   };
 })();

@@ -335,6 +335,23 @@
     close(S.totalMiles(entries, '2026-12-01', '2026-12-31'), 4.5);
   });
 
+  test('Pie chart shares: each activity\'s % of points, adding to 100%', () => {
+    const entries = [
+      { date: '2026-12-01', type: 'homework', amount: 150 }, // 50 pts
+      { date: '2026-12-01', type: 'study',    amount: 60 },  // 20 pts
+      { date: '2026-12-02', type: 'run',      amount: 3 },   // 30 pts
+      { date: '2026-10-01', type: 'gym',      amount: 1 },   // 20 pts, older
+    ];
+    const all = S.pointsByActivity(entries);
+    equal(all.map(r => r.id).join(','), 'homework,run,study,gym');
+    close(all.reduce((s, r) => s + r.share, 0), 1);
+    close(all[0].share, 50 / 120);
+    const recent = S.pointsByActivity(entries, '2026-11-01', '2026-12-31');
+    equal(recent.length, 3); // gym was too long ago
+    close(recent[0].share, 0.5);
+    equal(S.pointsByActivity([]).length, 0);
+  });
+
   /* ================= INPUT CHECKING ================= */
 
   test('Blank, zero, negative and non-number amounts are rejected', () => {

@@ -65,6 +65,8 @@ const GRIND_CONFIG = {
        'session'  -> one tap, no amount; `points` = points per session
                      (optional `word` is how one is named in lists: "1 game")
 
+     color is that activity's slice color in the Stats pie chart.
+
      Example of adding Piano at 15 points per hour, counted as Work:
        { id: 'piano', label: 'Piano', category: 'work', unit: 'time', points: 15 },
      (To give it its own breakdown group instead, add a category above,
@@ -72,12 +74,12 @@ const GRIND_CONFIG = {
      Removing an activity: entries you already logged with it stay in
      your history but earn 0 points.                                  */
   activities: [
-    { id: 'study',    label: 'Study',       category: 'work',   unit: 'time',     points: 20 }, // 20 points per hour
-    { id: 'homework', label: 'Homework',    category: 'work',   unit: 'time',     points: 20 }, // 20 points per hour
-    { id: 'act',      label: 'ACT Prep',    category: 'work',   unit: 'time',     points: 20 }, // 20 points per hour
-    { id: 'gym',      label: 'Gym',         category: 'gym',    unit: 'session',  points: 20, word: 'session' }, // 20 points per session
-    { id: 'run',      label: 'Run',         category: 'run',    unit: 'distance', points: 10 }, // 10 points per mile
-    { id: 'reading',  label: 'Reading',     category: 'reading', unit: 'time',    points: 15 }, // 15 points per hour
+    { id: 'study',    label: 'Study',       category: 'work',   unit: 'time',     points: 20, color: '#1fb6ff' }, // 20 points per hour
+    { id: 'homework', label: 'Homework',    category: 'work',   unit: 'time',     points: 20, color: '#8b5cf6' }, // 20 points per hour
+    { id: 'act',      label: 'ACT Prep',    category: 'work',   unit: 'time',     points: 20, color: '#f472b6' }, // 20 points per hour
+    { id: 'gym',      label: 'Gym',         category: 'gym',    unit: 'session',  points: 20, word: 'session', color: '#ff7a45' }, // 20 points per session
+    { id: 'run',      label: 'Run',         category: 'run',    unit: 'distance', points: 10, color: '#3ee08a' }, // 10 points per mile
+    { id: 'reading',  label: 'Reading',     category: 'reading', unit: 'time',    points: 15, color: '#ffd23f' }, // 15 points per hour
   ],
 
 
@@ -103,6 +105,17 @@ const GRIND_CONFIG = {
   /* ---------------- Log form quick buttons ----------------
      The time shortcuts on the log form, in minutes. */
   quickTimes: [30, 60, 90, 120, 180],
+
+
+  /* ---------------- Stats pie chart time ranges ----------------
+     The choices in the dropdown above the pie chart.
+     days = how many days back, counting today. null = all time. */
+  pieRanges: [
+    { label: 'Last week',     days: 7 },
+    { label: 'Last month',    days: 30 },
+    { label: 'Last 3 months', days: 90 },
+    { label: 'All time',      days: null },
+  ],
 };
 
 // Lets the automated tests (which run outside a browser) read this file.
