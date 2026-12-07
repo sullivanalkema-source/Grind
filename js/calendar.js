@@ -81,17 +81,42 @@
       return cell;
     }
 
+    // Before your very first log: just the date, no ring.
+    if (!first || key < first) {
+      cell.disabled = true;
+      return cell;
+    }
+
     const score = S.scoreOn(byDate, key);
     cell.classList.add(S.colorFor(score));
-    if (S.display(score) > 0) {
-      const s = document.createElement('span');
-      s.className = 'score';
-      s.textContent = S.display(score);
-      cell.appendChild(s);
-    }
+    cell.appendChild(miniRing(score));
     cell.setAttribute('aria-label', D.label(key) + ': ' + S.display(score) + '%');
     cell.addEventListener('click', () => openDay(key));
     return cell;
+  }
+
+  // A small ring like the big one on Today: the filled part is the
+  // score (out of 100), the rest is a darker shade of the same color.
+  // Past 100%, a bright second lap starts over the first.
+  const R = 15, C = 2 * Math.PI * R;
+  function miniRing(score) {
+    const t = GRIND_CONFIG.dailyThreshold;
+    const shown = S.display(score);
+    const lap1 = Math.min(Math.max(shown / t, 0), 1);
+    const lap2 = Math.min(Math.max((shown - t) / t, 0), 1);
+    const wrap = document.createElement('div');
+    wrap.className = 'mini-ring';
+    wrap.innerHTML =
+      '<svg viewBox="0 0 36 36">' +
+        '<circle class="track" cx="18" cy="18" r="' + R + '"/>' +
+        (lap1 > 0 ? '<circle class="fill" cx="18" cy="18" r="' + R + '" stroke-dasharray="' + C + '" stroke-dashoffset="' + C * (1 - lap1) + '"/>' : '') +
+        (lap2 > 0 ? '<circle class="fill2" cx="18" cy="18" r="' + R + '" stroke-dasharray="' + C + '" stroke-dashoffset="' + C * (1 - lap2) + '"/>' : '') +
+      '</svg>';
+    const num = document.createElement('span');
+    num.className = 'score';
+    num.textContent = shown > 0 ? shown : ''; // 0% days: just an empty gray ring
+    wrap.appendChild(num);
+    return wrap;
   }
 
   // The week's score at the end of the row.
