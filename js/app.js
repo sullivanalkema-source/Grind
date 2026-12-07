@@ -94,13 +94,27 @@ const GrindApp = (function () {
     return m + ' min';
   }
 
-  // How an entry's amount reads in a list: "1 hr 30 min", "2.5 mi", "Session"
+  // "1 lift", "5 lifts", "1 page", "40 pages"
+  function plural(n, word) {
+    return n + ' ' + word + (n === 1 ? '' : 's');
+  }
+
+  // How one entry's amount reads in a list: "1 hr 30 min", "2.5 mi", "1 lift", "25 pages"
   function formatAmount(entry) {
     const activity = GrindScoring.getActivity(entry.type);
     if (!activity) return '';
-    if (activity.unit === 'time') return formatMinutes(entry.amount);
-    if (activity.unit === 'distance') return Number(entry.amount) + ' mi';
-    return '1 ' + (activity.word || 'session');
+    const n = Number(entry.amount);
+    if (activity.unit === 'time') return formatMinutes(n);
+    if (activity.unit === 'distance') return n + ' mi';
+    return plural(n, activity.word || 'session');
+  }
+
+  // How a TOTAL reads in Stats: "12.5 hrs", "6 miles", "5 lifts", "120 pages"
+  function formatTotal(activity, amount) {
+    const round1 = x => Math.round(x * 10) / 10; // one decimal place
+    if (activity.unit === 'time') { const h = round1(amount / 60); return h + (h === 1 ? ' hr' : ' hrs'); }
+    if (activity.unit === 'distance') { const m = round1(amount); return m + (m === 1 ? ' mile' : ' miles'); }
+    return plural(Math.round(amount), activity.word || 'session');
   }
 
   // Points as shown: always a whole number.
@@ -108,5 +122,5 @@ const GrindApp = (function () {
     return String(GrindScoring.display(p));
   }
 
-  return { registerScreen, refresh, showView, confirmBox, toast, formatMinutes, formatAmount, formatPoints };
+  return { registerScreen, refresh, showView, confirmBox, toast, formatMinutes, formatAmount, formatTotal, formatPoints };
 })();

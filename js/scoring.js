@@ -7,7 +7,8 @@
 
    An "entry" is one thing you logged. It looks like:
      { id: 'abc123', date: '2026-12-07', type: 'study', amount: 90, note: '' }
-   `amount` means minutes for time activities, miles for runs, and
+   `amount` means minutes for time activities, miles for runs, a count
+   (like pages) for count activities, and
    is always 1 for one-tap activities like Gym.
 
    Scores are stored and calculated as exact decimals (e.g. 41.6667).
@@ -41,6 +42,7 @@ const GrindScoring = (function () {
     if (activity.unit === 'time')     return (amount * activity.points) / 60; // minutes -> hours
     if (activity.unit === 'distance') return amount * activity.points;        // miles
     if (activity.unit === 'session')  return amount * activity.points;        // sessions (usually 1)
+    if (activity.unit === 'count')    return amount * activity.points;        // pages, etc.
     return 0;
   }
 
@@ -246,9 +248,17 @@ const GrindScoring = (function () {
   }
 
 
+  // Total amount of ONE activity type between two dates (inclusive), in
+  // its own unit: minutes, miles, sessions or pages.
+  function totalAmount(entries, typeId, fromKey = '0000-00-00', toKey = '9999-99-99') {
+    return entries
+      .filter(e => e.type === typeId && e.date >= fromKey && e.date <= toKey)
+      .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+  }
+
   // Points earned per activity type between two dates (inclusive),
   // with each one's share of the total. Shares always add to 100%.
-  // Returns [{ id, label, color, points, share }] biggest first,
+  // Returns [{ id, label, color, points, amount, share }] biggest first,
   // skipping activities with 0 points.
   function pointsByActivity(entries, fromKey = '0000-00-00', toKey = '9999-99-99') {
     const inRange = entries.filter(e => e.date >= fromKey && e.date <= toKey);
@@ -257,6 +267,7 @@ const GrindScoring = (function () {
       label: a.label,
       color: a.color || '#888',
       points: inRange.filter(e => e.type === a.id).reduce((sum, e) => sum + entryPoints(e), 0),
+      amount: inRange.filter(e => e.type === a.id).reduce((sum, e) => sum + (Number(e.amount) || 0), 0),
     })).filter(r => r.points > 0);
     const total = rows.reduce((sum, r) => sum + r.points, 0);
     rows.forEach(r => { r.share = r.points / total; });
@@ -282,12 +293,16 @@ const GrindScoring = (function () {
     if (!Number.isFinite(n)) return { ok: false, error: 'That isn\'t a number.' };
     if (n < 0)  return { ok: false, error: 'Amount can\'t be negative.' };
     if (n === 0) return { ok: false, error: 'Amount must be more than zero.' };
+    if (activity.unit === 'count' && !Number.isInteger(n)) return { ok: false, error: 'Use a whole number.' };
 
     if (activity.unit === 'time' && n / 60 >= config.warnAboveHours) {
       return { ok: true, warning: 'That\'s ' + (n / 60).toFixed(1) + ' hours. Are you sure?' };
     }
     if (activity.unit === 'distance' && n >= config.warnAboveMiles) {
       return { ok: true, warning: 'That\'s ' + n + ' miles. Are you sure?' };
+    }
+    if (activity.unit === 'count' && n >= config.warnAboveCount) {
+      return { ok: true, warning: 'That\'s ' + n + ' ' + (activity.word || '') + 's. Are you sure?' };
     }
     return { ok: true };
   }
@@ -299,7 +314,7 @@ const GrindScoring = (function () {
     weekScoreFromDays, weekSummary,
     colorFor,
     isStreakDay, currentStreak, longestStreak, bestDay, bestWeek,
-    totalHours, totalMiles, pointsByActivity,
+    totalHours, totalMiles, totalAmount, pointsByActivity,
     validateAmount,
   };
 })();

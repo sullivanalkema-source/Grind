@@ -101,6 +101,10 @@
         S.totalHours(entries, cat.id),
       ], 'h'));
     addRow(tbody, 'Miles run', [S.totalMiles(entries, thisMonday, today), S.totalMiles(entries, monthStart, today), S.totalMiles(entries)], 'mi');
+    // One row per count activity, e.g. "Pages read"
+    GRIND_CONFIG.activities.filter(a => a.unit === 'count').forEach(a => addRow(tbody,
+      a.id === 'reading' ? 'Pages read' : a.label + ' (' + (a.word || '') + 's)',
+      [S.totalAmount(entries, a.id, thisMonday, today), S.totalAmount(entries, a.id, monthStart, today), S.totalAmount(entries, a.id)], ''));
     table.appendChild(tbody);
     totals.appendChild(table);
     body.appendChild(totals);
@@ -216,7 +220,9 @@
         const li = el('li');
         const dot = el('i');
         dot.style.background = r.color;
-        li.append(dot, el('span', 'pie-name', r.label), el('span', 'pie-pts', GrindApp.formatPoints(r.points) + ' pts'), el('b', '', pcts[i] + '%'));
+        // Next to the %: the real amount (hours, miles, lifts, pages), not points.
+        const amountText = GrindApp.formatTotal(S.getActivity(r.id), r.amount);
+        li.append(dot, el('span', 'pie-name', r.label), el('span', 'pie-pts', amountText), el('b', '', pcts[i] + '%'));
         legend.appendChild(li);
       });
     }

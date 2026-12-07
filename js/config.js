@@ -63,7 +63,10 @@ const GRIND_CONFIG = {
                      (calculated by the minute, so 90 min = 1.5 hours)
        'distance' -> you enter miles (decimals OK); `points` = points per MILE
        'session'  -> one tap, no amount; `points` = points per session
-                     (optional `word` is how one is named in lists: "1 game")
+       'count'    -> you enter a whole number (like pages); `points` = points per ONE
+
+     word = what one of it is called ("lift", "page"). The app adds an
+     "s" for more than one: "5 lifts", "120 pages".
 
      color is that activity's slice color in the Stats pie chart.
 
@@ -77,9 +80,9 @@ const GRIND_CONFIG = {
     { id: 'study',    label: 'Study',       category: 'work',   unit: 'time',     points: 20, color: '#1fb6ff' }, // 20 points per hour
     { id: 'homework', label: 'Homework',    category: 'work',   unit: 'time',     points: 20, color: '#8b5cf6' }, // 20 points per hour
     { id: 'act',      label: 'ACT Prep',    category: 'work',   unit: 'time',     points: 20, color: '#f472b6' }, // 20 points per hour
-    { id: 'gym',      label: 'Gym',         category: 'gym',    unit: 'session',  points: 20, word: 'session', color: '#ff7a45' }, // 20 points per session
+    { id: 'gym',      label: 'Gym',         category: 'gym',    unit: 'session',  points: 20, word: 'lift', color: '#ff7a45' },    // 20 points per gym session
     { id: 'run',      label: 'Run',         category: 'run',    unit: 'distance', points: 10, color: '#3ee08a' }, // 10 points per mile
-    { id: 'reading',  label: 'Reading',     category: 'reading', unit: 'time',    points: 15, color: '#ffd23f' }, // 15 points per hour
+    { id: 'reading',  label: 'Reading',     category: 'reading', unit: 'count',   points: 3 / 5, word: 'page', color: '#ffd23f' }, // 3 points per 5 pages (0.6 per page)
   ],
 
 
@@ -100,6 +103,7 @@ const GRIND_CONFIG = {
      Entries this big still save, but the app asks "are you sure?" first. */
   warnAboveHours: 20,  // a single work entry of 20+ hours
   warnAboveMiles: 50,  // a single run of 50+ miles
+  warnAboveCount: 500, // a single entry of 500+ (e.g. pages)
 
 
   /* ---------------- Log form quick buttons ----------------

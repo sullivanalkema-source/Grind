@@ -134,9 +134,10 @@
       </div>
     </div>
 
-    <div id="amount-distance" class="amount-block" hidden>
-      <div class="field-label">Distance</div>
-      <label class="inline-input"><input type="text" inputmode="decimal" id="miles" placeholder="0.0" autocomplete="off"><span>miles</span></label>
+    <!-- One number box, used for miles (Run) and counts like pages (Reading) -->
+    <div id="amount-number" class="amount-block" hidden>
+      <div class="field-label" id="number-label">Distance</div>
+      <label class="inline-input"><input type="text" inputmode="decimal" id="number-input" placeholder="0" autocomplete="off"><span id="number-unit">miles</span></label>
     </div>
 
     <div id="amount-session" class="amount-block muted" hidden>One tap. No amount needed.</div>

@@ -223,7 +223,7 @@
     customTime = false;
     $('custom-hours').value = '';
     $('custom-mins').value = '';
-    $('miles').value = '';
+    $('number-input').value = '';
     $('note').value = entry ? entry.note || '' : '';
     $('entry-date').value = entry ? entry.date : currentDay();
     $('entry-date').max = D.todayKey();
@@ -238,7 +238,7 @@
         $('custom-mins').value = Math.round(entry.amount % 60) || '';
       }
     }
-    if (activity && activity.unit === 'distance') $('miles').value = entry.amount;
+    if (activity && (activity.unit === 'distance' || activity.unit === 'count')) $('number-input').value = entry.amount;
 
     $('sheet-title').textContent = entry ? 'Edit activity' : 'Log activity';
     $('save-btn').textContent = entry ? 'Save changes' : 'Save';
@@ -263,8 +263,8 @@
 
     if (activity.unit === 'session') return { amount: 1 };
 
-    if (activity.unit === 'distance') {
-      const text = $('miles').value.trim().replace(',', '.'); // allow "2,5" too
+    if (activity.unit === 'distance' || activity.unit === 'count') {
+      const text = $('number-input').value.trim().replace(',', '.'); // allow "2,5" too
       return { amount: text === '' ? '' : Number(text) };
     }
 
@@ -286,7 +286,17 @@
       customTime ? c.dataset.min === 'custom' : Number(c.dataset.min) === selectedMinutes));
 
     $('amount-time').hidden = !activity || activity.unit !== 'time';
-    $('amount-distance').hidden = !activity || activity.unit !== 'distance';
+    // Miles and counts (pages) share one number box; just relabel it.
+    const usesNumber = activity && (activity.unit === 'distance' || activity.unit === 'count');
+    $('amount-number').hidden = !usesNumber;
+    if (usesNumber) {
+      const isCount = activity.unit === 'count';
+      const unitWord = isCount ? (activity.word || 'item') + 's' : 'miles';
+      $('number-label').textContent = isCount ? unitWord[0].toUpperCase() + unitWord.slice(1) : 'Distance';
+      $('number-unit').textContent = unitWord;
+      $('number-input').inputMode = isCount ? 'numeric' : 'decimal'; // iPhone keypad with or without a "."
+      $('number-input').placeholder = isCount ? '0' : '0.0';
+    }
     $('amount-session').hidden = !activity || activity.unit !== 'session';
     $('custom-time').hidden = !customTime;
 
@@ -316,7 +326,7 @@
   }
 
   // Live preview while typing.
-  ['custom-hours', 'custom-mins', 'miles', 'entry-date'].forEach(id => $(id).addEventListener('input', () => {
+  ['custom-hours', 'custom-mins', 'number-input', 'entry-date'].forEach(id => $(id).addEventListener('input', () => {
     $('form-error').textContent = '';
     updatePreview();
   }));

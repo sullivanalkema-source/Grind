@@ -42,7 +42,7 @@
   const work   = (min,  date = day) => ({ id: String(nextId++), date, type: 'study',  amount: min });
   const gym    = (date = day)       => ({ id: String(nextId++), date, type: 'gym',    amount: 1 });
   const run    = (mi,   date = day) => ({ id: String(nextId++), date, type: 'run',    amount: mi });
-  const read   = (min,  date = day) => ({ id: String(nextId++), date, type: 'reading', amount: min });
+  const read   = (pages, date = day) => ({ id: String(nextId++), date, type: 'reading', amount: pages });
   // A day whose entries add up to exactly `points` raw points (via work minutes).
   const pointsDay = (points, date) => (points > 0 ? [work(points * 3, date)] : []); // 20 pts/hr = 1 pt per 3 min
 
@@ -68,8 +68,8 @@
     close(S.dayScore(entries), 110);
   });
 
-  test('4 hrs work + gym + 3-mile run + 80 min reading = 150 raw -> 125%', () => {
-    const entries = [work(240), gym(), run(3), read(80)];
+  test('4 hrs work + gym + 2-mile run + 50 pages = 150 raw -> 125%', () => {
+    const entries = [work(240), gym(), run(2), read(50)];
     close(S.rawPoints(entries), 150);
     close(S.dayScore(entries), 125);
   });
@@ -113,13 +113,20 @@
     equal(S.display(S.dayScore([work(125)])), 42);
   });
 
-  test('Reading: 15 points per hour, by the minute (2 hrs = 30, 20 min = 5)', () => {
-    close(S.entryPoints(read(120)), 30);
-    close(S.entryPoints(read(20)), 5);
+  test('Reading: 3 points per 5 pages (5 = 3, 25 = 15, 1 = 0.6)', () => {
+    close(S.entryPoints(read(5)), 3);
+    close(S.entryPoints(read(25)), 15);
+    close(S.entryPoints(read(1)), 0.6);
+  });
+
+  test('Pages must be a whole number; 500+ pages asks "are you sure?"', () => {
+    equal(S.validateAmount('reading', 12.5).ok, false);
+    equal(S.validateAmount('reading', 30).ok, true);
+    equal(typeof S.validateAmount('reading', 500).warning, 'string');
   });
 
   test('Reading gets its own breakdown group, separate from Work', () => {
-    const parts = S.breakdown([work(60), read(60)]).map(c => c.label + ' ' + S.display(c.points));
+    const parts = S.breakdown([work(60), read(25)]).map(c => c.label + ' ' + S.display(c.points));
     equal(parts.join(' · '), 'Work 20 · Reading 15');
   });
 
@@ -326,7 +333,7 @@
     ];
     close(S.totalHours(entries, 'work'), 3);                              // all time
     close(S.totalHours(entries, 'work', '2026-12-01', '2026-12-31'), 1.5); // December
-    close(S.totalHours(entries, 'reading'), 2);
+    close(S.totalHours(entries, 'reading'), 0); // reading is pages now, not hours
   });
 
   test('Miles add up decimals, by date range', () => {
@@ -346,6 +353,8 @@
     equal(all.map(r => r.id).join(','), 'homework,run,study,gym');
     close(all.reduce((s, r) => s + r.share, 0), 1);
     close(all[0].share, 50 / 120);
+    close(all[0].amount, 150); // 150 minutes of homework
+    close(all.find(r => r.id === 'gym').amount, 1); // 1 lift
     const recent = S.pointsByActivity(entries, '2026-11-01', '2026-12-31');
     equal(recent.length, 3); // gym was too long ago
     close(recent[0].share, 0.5);
