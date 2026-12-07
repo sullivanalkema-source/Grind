@@ -23,6 +23,8 @@ const GrindApp = (function () {
 
   function showView(name) {
     currentView = name;
+    // Only the Today screen takes the ring's color; other tabs reset to blue.
+    if (name !== 'today') delete document.body.dataset.tone;
     document.querySelectorAll('.view').forEach(v => { v.hidden = v.id !== 'view-' + name; });
     document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === name));
     window.scrollTo(0, 0);

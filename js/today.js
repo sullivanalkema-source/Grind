@@ -162,6 +162,8 @@
     const wrap = document.querySelector('.ring-wrap');
     GRIND_CONFIG.colorScale.forEach(b => wrap.classList.remove(b.name));
     wrap.classList.add(S.colorFor(score));
+    // The rest of the screen (buttons, points, tab) follows the ring's color.
+    if (!document.getElementById('view-today').hidden) document.body.dataset.tone = S.colorFor(score);
     wrap.classList.toggle('over-100', S.display(score) > threshold);
     $('score-caption').textContent = S.display(score) > threshold ? 'Over the top' : 'Grind';
     countTo(S.display(score));

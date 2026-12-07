@@ -193,6 +193,15 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .raw { font-weight: 700; }
 .breakdown { font-size: 15px; }
 
+/* ---------------- Theme follows the ring ----------------
+   While you're on Today, the buttons, points and highlights take the
+   ring's color (set by today.js as <body data-tone="...">). 0% days and
+   the other tabs keep the normal blue accent. */
+body[data-tone="red"]    { --theme: var(--c-red); }
+body[data-tone="orange"] { --theme: var(--c-orange); }
+body[data-tone="green"]  { --theme: var(--c-green); }
+body[data-tone="standout"] { --theme: var(--c-standout); }
+
 /* ---------------- Streak flame ---------------- */
 
 .streak-pill {
@@ -325,8 +334,9 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
   display: block; width: 100%;
   min-height: 56px;
   border: 0; border-radius: var(--radius);
-  background: var(--accent);
+  background: var(--theme, var(--accent));
   color: #001018;
+  transition: background-color 0.6s;
   font-size: 18px; font-weight: 800;
 }
 .primary-btn:active { transform: scale(0.98); }
@@ -378,7 +388,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .entry-main { flex: 1; min-width: 0; }
 .entry-type { font-weight: 700; }
 .entry-meta { font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.entry-points { font-size: 18px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+.entry-points { font-size: 18px; font-weight: 800; color: var(--theme, var(--accent)); transition: color 0.6s; font-variant-numeric: tabular-nums; }
 .entry > svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
 .empty-note { text-align: center; padding: 8px 0; }
 
@@ -564,7 +574,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
   font-size: 12px; font-weight: 600;
 }
 .tab svg { width: 24px; height: 24px; }
-.tab.active { color: var(--accent); }
+.tab.active { color: var(--theme, var(--accent)); }
 
 /* ---------------- Bottom sheet (log form) ---------------- */
 
@@ -598,7 +608,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
   background: var(--surface-2);
   font-weight: 700;
 }
-.type-btn.selected, .chip.selected { border-color: var(--accent); color: var(--accent); background: rgba(31, 182, 255, 0.1); }
+.type-btn.selected, .chip.selected { border-color: var(--theme, var(--accent)); color: var(--theme, var(--accent)); background: color-mix(in srgb, var(--theme, var(--accent)) 12%, transparent); }
 
 .chip-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .chip { min-height: 48px; font-size: 15px; }
@@ -615,7 +625,7 @@ input[type="text"], input[type="number"], input[type="date"] {
   font-size: 17px;
   -webkit-appearance: none; appearance: none;
 }
-input:focus { outline: none; border-color: var(--accent); }
+input:focus { outline: none; border-color: var(--theme, var(--accent)); }
 input[type="date"] { color-scheme: dark; }
 .custom-time label, .inline-input { position: relative; display: block; }
 .custom-time span, .inline-input span {
@@ -634,7 +644,7 @@ input[type="date"] { color-scheme: dark; }
   min-height: 48px;
   font-weight: 600;
 }
-.preview strong { color: var(--accent); font-size: 20px; }
+.preview strong { color: var(--theme, var(--accent)); font-size: 20px; }
 .form-error { color: var(--danger); font-weight: 600; min-height: 22px; margin: 6px 2px 10px; }
 .sheet-actions { display: flex; justify-content: space-between; margin-top: 6px; }
 .sheet-actions #cancel-btn { margin-left: auto; }
