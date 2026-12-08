@@ -174,10 +174,10 @@ const GRIND_CONFIG = {
      The choices in the dropdown above the pie chart.
      days = how many days back, counting today. null = all time. */
   pieRanges: [
-    { label: 'Last week',     days: 7 },
-    { label: 'Last month',    days: 30 },
-    { label: 'Last 3 months', days: 90 },
-    { label: 'All time',      days: null },
+    { label: 'Last week',     short: '7d',  days: 7 },
+    { label: 'Last month',    short: '30d', days: 30 },
+    { label: 'Last 3 months', short: '90d', days: 90 },
+    { label: 'All time',      short: 'All', days: null },
   ],
 
 

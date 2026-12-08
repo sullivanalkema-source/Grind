@@ -20,8 +20,13 @@
   }
 
   // A stat card: label, big number (with optional small unit), sub-line.
-  function card(label, value, unit, sub, colorName) {
+  function card(label, value, unit, sub, colorName, icon) {
     const c = el('div', 'card');
+    if (icon) {
+      const bg = el('span', 'card-icon');
+      bg.innerHTML = GrindIcons.named(icon);
+      c.appendChild(bg);
+    }
     c.appendChild(el('div', 'card-label', label));
     const num = el('div', 'big-num' + (colorName ? ' ' + colorName : ''), value);
     if (unit) num.appendChild(el('small', '', unit));
@@ -51,7 +56,7 @@
     // --- Streaks ---
     const streaks = el('div', 'stat-grid');
     const cur = S.currentStreak(byDate, today);
-    streaks.appendChild(card('Current streak', String(cur), cur === 1 ? 'day' : 'days', 'Days at 100%+', cur > 0 ? 'standout' : ''));
+    streaks.appendChild(card('Current streak', String(cur), cur === 1 ? 'day' : 'days', 'Days at 100%+', cur > 0 ? 'standout' : '', 'flame'));
     const best = S.longestStreak(byDate, today);
     streaks.appendChild(card('Longest streak', String(best), best === 1 ? 'day' : 'days', 'All time'));
     body.appendChild(streaks);
@@ -59,10 +64,10 @@
     // --- Records ---
     const records = el('div', 'stat-grid');
     const bDay = S.bestDay(byDate);
-    records.appendChild(card('Best day', bDay ? S.display(bDay.score) + '%' : '–', '', bDay ? short(bDay.date) : '', bDay ? S.colorFor(bDay.score) : ''));
+    records.appendChild(card('Best day', bDay ? String(S.display(bDay.score)) : '–', bDay ? short(bDay.date) : '', bDay ? '' : 'Log a day to set one', bDay ? S.colorFor(bDay.score) : ''));
     const bWeek = S.bestWeek(byDate, today);
-    records.appendChild(card('Best week', bWeek ? S.display(bWeek.score) + '%' : '–', '',
-      bWeek ? short(bWeek.monday) + ' – ' + short(bWeek.sunday) : 'After your first full week', bWeek ? S.colorFor(bWeek.score) : ''));
+    records.appendChild(card('Best week', bWeek ? String(S.display(bWeek.score)) : '–', bWeek ? short(bWeek.monday) : '',
+      bWeek ? '' : 'After your first full week', bWeek ? S.colorFor(bWeek.score) : ''));
     body.appendChild(records);
 
     // --- This week vs last week ---
@@ -72,18 +77,23 @@
     const vsCard = el('div', 'card');
     vsCard.appendChild(el('div', 'card-label', 'This week vs last week'));
     const vs = el('div', 'vs');
-    const a = el('div', 'big-num' + (thisWeek ? ' ' + S.colorFor(thisWeek.score) : ''), thisWeek ? S.display(thisWeek.score) + '%' : '–');
-    a.appendChild(el('small', '', 'live'));
-    const b = el('div', 'big-num', lastWeek ? S.display(lastWeek.score) + '%' : '–');
-    b.style.opacity = '0.55';
-    b.appendChild(el('small', '', 'last'));
+    const a = el('div', 'big-num vs-now' + (thisWeek ? ' ' + S.colorFor(thisWeek.score) : ''), thisWeek ? String(S.display(thisWeek.score)) : '–');
+    const b = el('div', 'big-num vs-last', lastWeek ? String(S.display(lastWeek.score)) : '–');
     vs.append(a, b);
     if (thisWeek && lastWeek) {
       const diff = S.display(thisWeek.score) - S.display(lastWeek.score);
       vs.appendChild(el('div', 'delta ' + (diff >= 0 ? 'up' : 'down'), (diff >= 0 ? '▲ ' : '▼ ') + Math.abs(diff)));
     }
     vsCard.appendChild(vs);
+    const dayName = D.fromKey(today).toLocaleDateString(undefined, { weekday: 'long' });
+    vsCard.appendChild(el('div', 'card-sub vs-note', thisMonday === today
+      ? 'Only ' + dayName + ' so far. Week score counts your best 6 days once it ends.'
+      : 'Through ' + dayName + '. Week score counts your best 6 days once it ends.'));
     body.appendChild(vsCard);
+
+    // --- Where your points come from (donut) ---
+    body.appendChild(pieCard(entries, today));
+
 
     // --- Totals table ---
     const monthStart = today.slice(0, 8) + '01';
@@ -108,9 +118,6 @@
     table.appendChild(tbody);
     totals.appendChild(table);
     body.appendChild(totals);
-
-    // --- Where your points come from (pie) ---
-    body.appendChild(pieCard(entries, today));
 
     // --- 14-day chart ---
     body.appendChild(chart(byDate, today));
@@ -141,18 +148,22 @@
     const head = el('div', 'pie-head');
     head.appendChild(el('div', 'card-label', 'Points by activity'));
 
-    // The dropdown. On iPhone it opens the native picker wheel.
-    const select = el('select', 'range-select');
-    select.setAttribute('aria-label', 'Time range');
-    GRIND_CONFIG.pieRanges.forEach((r, i) => {
-      const opt = el('option', '', r.label);
-      opt.value = i;
-      select.appendChild(opt);
+    // A small switch: 7d / 30d / 90d / All.
+    const seg = el('div', 'seg');
+    seg.setAttribute('role', 'group');
+    seg.setAttribute('aria-label', 'Time range');
+    const segBtns = GRIND_CONFIG.pieRanges.map((r, i) => {
+      const b = el('button', '', r.short || r.label);
+      b.type = 'button';
+      b.setAttribute('aria-label', r.label);
+      b.addEventListener('click', () => { pieRange = i; update(); });
+      seg.appendChild(b);
+      return b;
     });
-    select.value = pieRange;
-    head.appendChild(select);
+    head.appendChild(seg);
     c.appendChild(head);
 
+    const donut = el('div', 'donut');
     const wrap = el('div', 'pie-wrap');
     const svgNS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(svgNS, 'svg');
@@ -166,7 +177,7 @@
     GRIND_CONFIG.activities.forEach(a => {
       const s = document.createElementNS(svgNS, 'circle');
       s.setAttribute('class', 'pie-slice');
-      s.style.stroke = a.color || '#888';
+      s.style.stroke = 'var(--accent)';
       s.style.strokeDasharray = '0 100';
       slices[a.id] = s;
       svg.appendChild(s);
@@ -176,10 +187,9 @@
     });
     const center = el('div', 'pie-center');
     wrap.append(svg, center);
-    c.appendChild(wrap);
-
     const legend = el('ul', 'pie-legend');
-    c.appendChild(legend);
+    donut.append(wrap, legend);
+    c.appendChild(donut);
 
     function update() {
       const range = GRIND_CONFIG.pieRanges[pieRange];
@@ -187,6 +197,9 @@
       const rows = S.pointsByActivity(entries, from, today);
       const total = rows.reduce((sum, r) => sum + r.points, 0);
       const pcts = wholePercents(rows.map(r => r.share));
+      segBtns.forEach((b, i) => b.classList.toggle('on', i === pieRange));
+      // Shades of one color, biggest slice darkest.
+      const shade = i => 'color-mix(in srgb, var(--accent) ' + Math.max(100 - i * 17, 22) + '%, var(--surface-2))';
 
       // Slices: each starts where the previous ended. A tiny gap
       // between slices keeps the colors crisp.
@@ -199,6 +212,7 @@
         s.style.strokeDasharray = Math.max(len - gap, 0) + ' ' + (100 - Math.max(len - gap, 0));
         s.style.strokeDashoffset = -start;
         s.dataset.on = '1';
+        s.style.stroke = shade(rows.indexOf(r));
         start += len;
       });
       GRIND_CONFIG.activities.forEach(a => {
@@ -219,18 +233,16 @@
       rows.forEach((r, i) => {
         const li = el('li');
         const dot = el('i');
-        dot.style.background = r.color;
-        // Next to the %: the real amount (hours, miles, lifts, pages), not points.
+        dot.style.background = shade(i);
+        // Under the name: the real amount (hours, miles, lifts, pages).
         const amountText = GrindApp.formatTotal(S.getActivity(r.id), r.amount);
-        li.append(dot, el('span', 'pie-name', r.label), el('span', 'pie-pts', amountText), el('b', '', pcts[i] + '%'));
+        const name = el('span', 'pie-name', r.label);
+        name.appendChild(el('small', '', amountText));
+        li.append(dot, name, el('b', '', pcts[i] + '%'));
         legend.appendChild(li);
       });
     }
 
-    select.addEventListener('change', () => {
-      pieRange = Number(select.value);
-      update();
-    });
     // Draw after the card is on screen so the slices animate in.
     requestAnimationFrame(() => requestAnimationFrame(update));
     return c;
