@@ -55,10 +55,14 @@
 
     // --- Streaks ---
     const streaks = el('div', 'stat-grid');
+    const days = n => n === 1 ? 'day' : 'days';
+    const superMin = S.superThreshold();
     const cur = S.currentStreak(byDate, today);
-    streaks.appendChild(card('Current streak', String(cur), cur === 1 ? 'day' : 'days', 'Days at 100%+', cur > 0 ? 'standout' : '', 'flame'));
     const best = S.longestStreak(byDate, today);
-    streaks.appendChild(card('Longest streak', String(best), best === 1 ? 'day' : 'days', 'All time'));
+    streaks.appendChild(card('Streak', String(cur), days(cur), 'At ' + GRIND_CONFIG.streakThreshold + '%+ · Longest ' + best, cur > 0 ? 'standout' : '', 'flame'));
+    const sup = S.currentStreak(byDate, today, superMin);
+    const supBest = S.longestStreak(byDate, today, superMin);
+    streaks.appendChild(card('Super streak', String(sup), days(sup), 'At ' + superMin + '%+ · Longest ' + supBest, sup > 0 ? 'standout' : '', 'bolt'));
     body.appendChild(streaks);
 
     // --- Records ---

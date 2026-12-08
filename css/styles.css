@@ -953,7 +953,8 @@ input:focus { outline: none; border-color: var(--ink); }
 /* ---------------- Stats: Locker tweaks ---------------- */
 #stats-body .card { position: relative; overflow: hidden; }
 .card-icon { position: absolute; right: -6px; bottom: -10px; pointer-events: none; }
-.card-icon svg { width: 64px; height: 64px; fill: var(--c-standout); stroke: none; opacity: 0.3; }
+.card-icon svg { width: 56px; height: 56px; fill: var(--c-standout); stroke: none; opacity: 0.2; }
+#stats-body .card > :not(.card-icon) { position: relative; }
 #stats-body .stat-grid .big-num small { display: inline-block; }
 .vs { align-items: baseline; }
 .vs-now { font-size: 58px; }
@@ -979,3 +980,13 @@ input:focus { outline: none; border-color: var(--ink); }
 .donut .pie-name small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); }
 .donut .pie-legend b { width: auto; font-size: 15px; }
 .donut .pie-legend i { width: 9px; height: 9px; }
+
+/* Super streak pill on the Today streak tile */
+.super-pill {
+  position: relative; display: inline-flex; align-items: center; gap: 4px; margin-top: 6px;
+  padding: 3px 9px 3px 6px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  background: var(--surface-2); color: var(--muted);
+}
+.super-pill svg { width: 13px; height: 13px; fill: currentColor; }
+.super-pill.on { color: var(--c-standout); background: color-mix(in srgb, var(--c-standout) 16%, transparent); }
+.super-pill.hot { color: var(--on-standout); background: var(--c-standout); box-shadow: 0 0 calc(12px * var(--glow)) var(--c-standout); }

@@ -40,7 +40,9 @@ const GRIND_CONFIG = {
   /* ---------------- Streaks ---------------- */
 
   // A day must reach at least this score (after rounding) to keep a streak alive.
-  streakThreshold: 100,
+  streakThreshold: 80,
+  // Super streak: days in a row at this score or more. Streak badges use it.
+  superStreakThreshold: 100,
 
 
   /* ---------------- Categories ----------------
@@ -184,7 +186,7 @@ const GRIND_CONFIG = {
   /* ---------------- Badges ----------------
      Milestones you unlock once, forever. Each has a `kind`:
        'dayScore'    -> any single day reaching `min`%
-       'streak'      -> a streak of `days` days at 100%+
+       'streak'      -> a super streak of `days` days at 100%+
        'weekScore'   -> any FINISHED week reaching `min`%
        'weeksAt'     -> `count` finished weeks, each at `min`%+
        'hours'       -> total hours in a category (e.g. work) reaching `hours`
@@ -215,13 +217,13 @@ const GRIND_CONFIG = {
     { id: 'beast-mode',  group: 'day', name: 'Beast Mode',     desc: 'Hit 150% in a day',           kind: 'dayScore',  min: 150, icon: 'crown' },
     { id: 'day-200',     group: 'day', name: 'Off the Charts', desc: 'Hit 200% in a day',           kind: 'dayScore',  min: 200, icon: 'gem' },
 
-    // Streaks: days in a row at 100%+
-    { id: 'streak-3',    group: 'streak', name: 'Heating Up',   desc: '3-day streak at 100%+',      kind: 'streak', days: 3,   icon: 'flame' },
-    { id: 'streak-7',    group: 'streak', name: 'On Fire',      desc: '7-day streak at 100%+',      kind: 'streak', days: 7,   icon: 'flame' },
-    { id: 'streak-14',   group: 'streak', name: 'Two Weeks Strong', desc: '14-day streak at 100%+', kind: 'streak', days: 14,  icon: 'flame' },
-    { id: 'streak-30',   group: 'streak', name: 'Unstoppable',  desc: '30-day streak at 100%+',     kind: 'streak', days: 30,  icon: 'bolt' },
-    { id: 'streak-60',   group: 'streak', name: 'Relentless',   desc: '60-day streak at 100%+',     kind: 'streak', days: 60,  icon: 'crown' },
-    { id: 'streak-100',  group: 'streak', name: 'Legend',       desc: '100-day streak at 100%+',    kind: 'streak', days: 100, icon: 'gem' },
+    // Streaks: super streaks, days in a row at 100%+
+    { id: 'streak-3',    group: 'streak', name: 'Heating Up',   desc: '3-day super streak (100%+)',      kind: 'streak', days: 3,   icon: 'flame' },
+    { id: 'streak-7',    group: 'streak', name: 'On Fire',      desc: '7-day super streak (100%+)',      kind: 'streak', days: 7,   icon: 'flame' },
+    { id: 'streak-14',   group: 'streak', name: 'Two Weeks Strong', desc: '14-day super streak (100%+)', kind: 'streak', days: 14,  icon: 'flame' },
+    { id: 'streak-30',   group: 'streak', name: 'Unstoppable',  desc: '30-day super streak (100%+)',     kind: 'streak', days: 30,  icon: 'bolt' },
+    { id: 'streak-60',   group: 'streak', name: 'Relentless',   desc: '60-day super streak (100%+)',     kind: 'streak', days: 60,  icon: 'crown' },
+    { id: 'streak-100',  group: 'streak', name: 'Legend',       desc: '100-day super streak (100%+)',    kind: 'streak', days: 100, icon: 'gem' },
 
     // Week averages: finished weeks only
     { id: 'week-75',     group: 'week', name: 'Solid Week',    desc: 'Finish a week at 75%+',       kind: 'weekScore', min: 75,  icon: 'calendar' },

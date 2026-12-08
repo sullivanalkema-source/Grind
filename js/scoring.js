@@ -240,19 +240,21 @@ const GrindScoring = (function () {
   /* ---------------- Records & streaks ---------------- */
 
   // Does this day keep a streak alive? (Rounded, to match what you see.)
-  function isStreakDay(score) {
-    return display(score) >= config.streakThreshold;
+  // Pass a threshold for the super streak (100); default is the streak (80).
+  function isStreakDay(score, threshold = config.streakThreshold) {
+    return display(score) >= threshold;
   }
+  const superThreshold = () => config.superStreakThreshold || 100;
 
-  // Current streak: consecutive days at 100%+ ending today.
-  // Today only adds to the streak once it reaches 100. If it hasn't yet,
+  // Current streak: consecutive days at the threshold or more, ending today.
+  // Today only adds to the streak once it reaches it. If it hasn't yet,
   // it doesn't break the streak either; counting starts from yesterday.
-  function currentStreak(byDate, todayKey) {
+  function currentStreak(byDate, todayKey, threshold = config.streakThreshold) {
     let count = 0;
     let day = todayKey;
-    if (isStreakDay(scoreOn(byDate, day))) count++;
+    if (isStreakDay(scoreOn(byDate, day), threshold)) count++;
     day = Dates.addDays(day, -1);
-    while (isStreakDay(scoreOn(byDate, day))) {
+    while (isStreakDay(scoreOn(byDate, day), threshold)) {
       count++;
       day = Dates.addDays(day, -1);
     }
@@ -260,12 +262,12 @@ const GrindScoring = (function () {
   }
 
   // Longest streak ever, from your first log through today.
-  function longestStreak(byDate, todayKey) {
+  function longestStreak(byDate, todayKey, threshold = config.streakThreshold) {
     const first = firstLogDate(byDate);
     if (!first) return 0;
     let best = 0, run = 0;
     for (let day = first; day <= todayKey; day = Dates.addDays(day, 1)) {
-      run = isStreakDay(scoreOn(byDate, day)) ? run + 1 : 0;
+      run = isStreakDay(scoreOn(byDate, day), threshold) ? run + 1 : 0;
       if (run > best) best = run;
     }
     return best;
@@ -385,7 +387,7 @@ const GrindScoring = (function () {
         bestWinsDay = Math.max(bestWinsDay, wins ? wins.points : 0);
         if (dayEntries.length) loggedDays++;
         const score = display(dayScore(dayEntries));
-        streak = isStreakDay(score) ? streak + 1 : 0;
+        streak = isStreakDay(score, superThreshold()) ? streak + 1 : 0; // streak badges = super streak
         bestStreak = Math.max(bestStreak, streak);
         bestDayScore = Math.max(bestDayScore, score);
 
@@ -473,7 +475,7 @@ const GrindScoring = (function () {
     groupByDate, firstLogDate, scoreOn,
     weekScoreFromDays, weekSummary,
     colorFor,
-    isStreakDay, currentStreak, longestStreak, bestDay, bestWeek,
+    isStreakDay, superThreshold, currentStreak, longestStreak, bestDay, bestWeek,
     totalHours, totalMiles, totalAmount, pointsByActivity, badges,
     validateAmount,
   };

@@ -679,16 +679,23 @@
   $('sheet-backdrop').addEventListener('click', closeSheet);
 
   /* ================= STREAK =================
-     Days in a row at 100%+. If today hasn't hit 100 yet, a note
-     nudges you to keep it alive.                                     */
+     Streak: days in a row at 80%+. Super streak: days in a row at 100%+.
+     If today hasn't hit 80 yet, a note nudges you to keep it alive.  */
   function renderStreak(byDate, today) {
+    const min = GRIND_CONFIG.streakThreshold, superMin = S.superThreshold();
     const streak = S.currentStreak(byDate, today);
-    const todayDone = S.isStreakDay(S.scoreOn(byDate, today));
+    const superStreak = S.currentStreak(byDate, today, superMin);
+    const score = S.scoreOn(byDate, today);
+    const todayDone = S.isStreakDay(score);
     $('streak-num').textContent = streak;
     $('streak-unit').textContent = streak === 1 ? 'day' : 'days';
     $('streak-tile').classList.toggle('hot', todayDone && streak > 0);
-    $('streak-note').textContent = !streak ? 'Hit 100 to start one'
-      : todayDone ? 'Today counts' : 'Hit 100 today to keep it';
+    $('super-text').textContent = 'Super ' + superStreak;
+    $('super-pill').classList.toggle('on', superStreak > 0);
+    $('super-pill').classList.toggle('hot', superStreak > 0 && S.isStreakDay(score, superMin));
+    $('super-pill').title = 'Super streak: days in a row at ' + superMin + '%+';
+    $('streak-note').textContent = !streak ? 'Hit ' + min + ' to start one'
+      : todayDone ? 'Today counts' : 'Hit ' + min + ' today to keep it';
   }
 
   /* ================= MONDAY RECAP ================= */

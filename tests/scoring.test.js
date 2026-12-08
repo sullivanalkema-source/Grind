@@ -294,9 +294,23 @@
     equal(S.longestStreak(streakData(), '2026-12-07'), 3);
   });
 
-  test('Streak counts a 99.6% day (shown as 100%)', () => {
-    equal(S.isStreakDay(99.6), true);
-    equal(S.isStreakDay(99.4), false);
+  test('Streak counts a 79.6% day (shown as 80%)', () => {
+    equal(S.isStreakDay(79.6), true);
+    equal(S.isStreakDay(79.4), false);
+  });
+
+  test('Super streak counts a 99.6% day (shown as 100%) but not 99.4%', () => {
+    equal(S.isStreakDay(99.6, 100), true);
+    equal(S.isStreakDay(99.4, 100), false);
+  });
+
+  test('Streak (80%+) vs super streak (100%+) on the same days', () => {
+    // Dec 1-6: 90, 100, 85, 120, 100, 80 -> streak 6, super streak 2 (Dec 4-5 broken by Dec 6 = 80)
+    const scores = { '2026-12-01': 90, '2026-12-02': 100, '2026-12-03': 85, '2026-12-04': 120, '2026-12-05': 100, '2026-12-06': 80 };
+    const byDate = S.groupByDate(Object.entries(scores).flatMap(([date, pts]) => pointsDay(pts, date)));
+    equal(S.currentStreak(byDate, '2026-12-07'), 6);
+    equal(S.currentStreak(byDate, '2026-12-07', 100), 0);
+    equal(S.longestStreak(byDate, '2026-12-07', 100), 2);
   });
 
   test('Best day ever = Dec 2 at 120% (earlier day wins a tie)', () => {

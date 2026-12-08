@@ -36,8 +36,9 @@ A personal productivity tracker (like Whoop's strain score, but for productivity
 - Calendar colors by ROUNDED score: 0 empty gray, 1–39 red, 40–69 orange, 70–99 green, 100+ accent with glow.
 
 ## Decisions made with Sully (2026-12-07)
-- Today never breaks a streak while in progress (counts from yesterday; today adds once it hits 100).
-- Streak days and colors use the rounded score (99.6 counts as 100).
+- Streak = days in a row at 80%+ (config streakThreshold). Super streak = days at 100%+ (superStreakThreshold); streak badges use the super streak.
+- Today never breaks a streak while in progress (counts from yesterday; today adds once it hits the threshold).
+- Streak days and colors use the rounded score (79.6 counts as 80).
 - Best week ever = finished weeks only.
 - Weeks entirely before the first-ever log show "–", not 0%.
 - Ring stays full past 200%; the number keeps climbing.
