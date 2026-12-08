@@ -174,6 +174,7 @@ const GRIND_CONFIG = {
     { id: 'arctic', label: 'Arctic',        bg: '#eef2f5', swatch: ['#ffffff', '#f4a640', '#19a87a', '#3b5bfd'] },
     { id: 'volt',   label: 'Graphite Volt', bg: '#121314', swatch: ['#1b1c1e', '#ffc233', '#d4ff3a', '#ffffff'] },
     { id: 'forest', label: 'Forest Copper', bg: '#0e1a14', swatch: ['#16251d', '#d9893f', '#9fcf7a', '#f5e7b8'] },
+    { id: 'bubblegum', label: 'Bubblegum', bg: '#ffe4ee', swatch: ['#fff5f9','#f47aab','#ec4b91','#c4006d'] },
   ],
   defaultTheme: 'arctic',
 

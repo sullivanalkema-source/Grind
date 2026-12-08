@@ -6,7 +6,7 @@
    so the most important thing is the biggest.
 
    Colors come from the theme you pick in Settings (Arctic, Graphite
-   Volt, Forest Copper). Each theme below sets the same variables
+   Volt, Forest Copper, Bubblegum). Each theme below sets the same variables
    (--bg, --surface, --c-green ...), and everything else uses those, so
    a theme change recolors the whole app.
    ===================================================================== */
@@ -103,6 +103,28 @@
   --dock-bg: rgba(31, 51, 40, 0.92);
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   --glow: 1;
+}
+
+/* Bubblegum: all pink. Scores go from pale pink (low) to deep magenta (100+) */
+[data-theme="bubblegum"] {
+  color-scheme: light;
+  --bg: #ffe4ee;
+  --surface: #fff5f9;
+  --surface-2: #ffd6e5;
+  --line: #fbc2d6;
+  --ink: #4a0f2c;
+  --muted: #a0537a;
+  --c-empty: #ffd3e3;
+  --c-red: #f7a8c6;      --on-red: #4a0f2c;
+  --c-orange: #f47aab;   --on-orange: #4a0f2c;
+  --c-green: #ec4b91;    --on-green: #ffffff;
+  --c-standout: #c4006d; --on-standout: #ffffff;
+  --accent: #ec4b91;     --on-accent: #ffffff;
+  --accent-hot: #7a0045;
+  --danger: #c4003c; --warn: #b5005d;
+  --dock-bg: rgba(255, 245, 249, 0.92);
+  --shadow: 0 10px 30px rgba(196, 0, 109, 0.16);
+  --glow: 0;
 }
 
 /* Pale versions of the score colors (the empty part of the dial, etc.) */
@@ -700,7 +722,7 @@ body[data-tone="standout"] { --theme: var(--c-standout); --on-theme: var(--on-st
 #settings-close { margin-left: auto; }
 
 /* Theme picker */
-.theme-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.theme-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .theme-pick {
   display: flex; flex-direction: column; align-items: center; gap: 8px;
   padding: 10px 6px; border: 2px solid var(--line); border-radius: 16px;

@@ -17,7 +17,7 @@
     try {
       var saved = JSON.parse(localStorage.getItem('grindscore.v1') || '{}');
       var theme = saved.settings && saved.settings.theme;
-      if (theme === 'volt' || theme === 'forest' || theme === 'arctic') document.documentElement.dataset.theme = theme;
+      if (/^(arctic|volt|forest|bubblegum)$/.test(theme)) document.documentElement.dataset.theme = theme;
     } catch (e) {}
   </script>
   <title>Grind Score</title>
