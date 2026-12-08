@@ -28,7 +28,10 @@ const GrindScoring = (function () {
      ones. Storage hands these over with setProfile() when it loads.
      The tests start with the defaults below.                        */
   function defaultProfile() {
-    return { difficulty: config.defaultDifficulty, customPoints: {}, customActivities: [], hidden: [], shown: [], smallWinsCap: null };
+    // schoolDays starts empty here so the tests score every day out of 100.
+    // The app's saved settings start with Mon–Fri (see storage.js).
+    return { difficulty: config.defaultDifficulty, customPoints: {}, customActivities: [], hidden: [], shown: [], smallWinsCap: null,
+             schoolDays: [], schoolTarget: config.defaultSchoolTarget || 70, offSchool: [] };
   }
   let profile = defaultProfile();
   function setProfile(p) { profile = Object.assign(defaultProfile(), p || {}); }
@@ -134,9 +137,27 @@ const GrindScoring = (function () {
     return t + (raw - t) * config.diminishingFactor;
   }
 
+  // Is this date a school day? (A school weekday you didn't mark "no school".)
+  function isSchoolDay(dateKey) {
+    if (!dateKey) return false;
+    return (profile.schoolDays || []).includes(Dates.fromKey(dateKey).getDay()) &&
+      !(profile.offSchool || []).includes(dateKey);
+  }
+  function isSchoolWeekday(dateKey) {
+    return !!dateKey && (profile.schoolDays || []).includes(Dates.fromKey(dateKey).getDay());
+  }
+
+  // Points needed for a full day (100%) on this date: fewer on school days.
+  function targetFor(dateKey) {
+    return isSchoolDay(dateKey) ? profile.schoolTarget : config.dailyThreshold;
+  }
+
   // The daily score (as an exact number, 100 = 100%) for a day's entries.
-  function dayScore(entries) {
-    return applyDiminishing(rawPoints(entries));
+  // Points are scaled to the day's target first, so on a 70-point school
+  // day, 70 points = 100%. The date comes from the entries if not given.
+  function dayScore(entries, dateKey) {
+    const key = dateKey || (entries[0] && entries[0].date);
+    return applyDiminishing(rawPoints(entries) * config.dailyThreshold / targetFor(key));
   }
 
   // Raw points split by category, in config order, skipping empty ones.
@@ -180,7 +201,7 @@ const GrindScoring = (function () {
 
   // Score for one date, looked up from the grouped entries.
   function scoreOn(byDate, key) {
-    return dayScore(byDate[key] || []);
+    return dayScore(byDate[key] || [], key);
   }
 
 
@@ -386,7 +407,7 @@ const GrindScoring = (function () {
         const wins = breakdown(dayEntries).find(c => c.id === 'life');
         bestWinsDay = Math.max(bestWinsDay, wins ? wins.points : 0);
         if (dayEntries.length) loggedDays++;
-        const score = display(dayScore(dayEntries));
+        const score = display(dayScore(dayEntries, day));
         streak = isStreakDay(score, superThreshold()) ? streak + 1 : 0; // streak badges = super streak
         bestStreak = Math.max(bestStreak, streak);
         bestDayScore = Math.max(bestDayScore, score);
@@ -472,7 +493,7 @@ const GrindScoring = (function () {
   return {
     setProfile, getProfile, allActivities, visibleActivities, isOn, allCategories, rateFor, smallWinsCap,
     getActivity, entryPoints, rawPoints, applyDiminishing, dayScore, breakdown, display,
-    groupByDate, firstLogDate, scoreOn,
+    groupByDate, firstLogDate, scoreOn, isSchoolDay, isSchoolWeekday, targetFor,
     weekScoreFromDays, weekSummary,
     colorFor,
     isStreakDay, superThreshold, currentStreak, longestStreak, bestDay, bestWeek,

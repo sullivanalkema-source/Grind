@@ -52,6 +52,7 @@
         <div>
           <h1 id="day-label">Today</h1>
           <div id="day-sub" class="muted"></div>
+          <button type="button" class="school-pill" id="school-pill" hidden></button>
         </div>
       </header>
 
@@ -304,6 +305,14 @@
     <div class="settings-card">
       <div class="settings-title">Colors</div>
       <div class="theme-picks" id="theme-picks"><!-- built by js/customize.js --></div>
+    </div>
+
+    <div class="settings-card">
+      <div class="settings-title">School days</div>
+      <div class="day-picks" id="school-days"><!-- built by js/customize.js --></div>
+      <p class="settings-note muted">On school days,
+        <input type="number" class="cap-input" id="school-target" inputmode="numeric" min="10" max="200"> points count as a full day (100%).
+        No school one day? Tap the school tag on Today.</p>
     </div>
 
     <!-- Difficulty + activities (built by js/customize.js) -->

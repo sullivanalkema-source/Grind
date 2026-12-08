@@ -31,7 +31,8 @@ const GrindStorage = (function () {
   }
 
   function emptySettings() {
-    return { difficulty: GRIND_CONFIG.defaultDifficulty, customPoints: {}, customActivities: [], hidden: [], shown: [], smallWinsCap: null, theme: GRIND_CONFIG.defaultTheme };
+    return { difficulty: GRIND_CONFIG.defaultDifficulty, customPoints: {}, customActivities: [], hidden: [], shown: [], smallWinsCap: null, theme: GRIND_CONFIG.defaultTheme,
+             schoolDays: GRIND_CONFIG.defaultSchoolDays.slice(), schoolTarget: GRIND_CONFIG.defaultSchoolTarget, offSchool: [] };
   }
 
   // Keeps only settings that make sense (a broken backup can't break the app).
@@ -52,6 +53,9 @@ const GrindStorage = (function () {
     if (Array.isArray(raw.shown)) clean.shown = raw.shown.filter(x => typeof x === 'string');
     if (typeof raw.smallWinsCap === 'number' && raw.smallWinsCap >= 0) clean.smallWinsCap = raw.smallWinsCap;
     if (GRIND_CONFIG.themes.some(t => t.id === raw.theme)) clean.theme = raw.theme;
+    if (Array.isArray(raw.schoolDays)) clean.schoolDays = [...new Set(raw.schoolDays.filter(d => Number.isInteger(d) && d >= 0 && d <= 6))];
+    if (typeof raw.schoolTarget === 'number' && raw.schoolTarget >= 10 && raw.schoolTarget <= 200) clean.schoolTarget = raw.schoolTarget;
+    if (Array.isArray(raw.offSchool)) clean.offSchool = raw.offSchool.filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(-400);
     return clean;
   }
 

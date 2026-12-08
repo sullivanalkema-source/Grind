@@ -452,6 +452,30 @@
     equal(b['wins-max'].date, '2026-12-03');
   });
 
+  /* ================= SCHOOL DAYS ================= */
+
+  test('School day: 70 points = 100% on a school weekday (Mon Dec 7)', () => {
+    S.setProfile({ schoolDays: [1, 2, 3, 4, 5], schoolTarget: 70 });
+    close(S.scoreOn(S.groupByDate(pointsDay(70, '2026-12-07')), '2026-12-07'), 100);
+    close(S.dayScore(pointsDay(35, '2026-12-07')), 50); // date read from the entries
+    S.setProfile({});
+  });
+
+  test('School day: weekends and days marked "no school" stay out of 100', () => {
+    S.setProfile({ schoolDays: [1, 2, 3, 4, 5], schoolTarget: 70, offSchool: ['2026-12-08'] });
+    close(S.scoreOn(S.groupByDate(pointsDay(70, '2026-12-05')), '2026-12-05'), 70); // Saturday
+    close(S.scoreOn(S.groupByDate(pointsDay(70, '2026-12-08')), '2026-12-08'), 70); // marked no school
+    equal(S.isSchoolDay('2026-12-08'), false);
+    equal(S.isSchoolWeekday('2026-12-08'), true);
+    S.setProfile({});
+  });
+
+  test('School day: past 70 points, the diminishing half-credit kicks in', () => {
+    S.setProfile({ schoolDays: [1], schoolTarget: 70 });
+    close(S.scoreOn(S.groupByDate(pointsDay(140, '2026-12-07')), '2026-12-07'), 150); // 200% raw -> 150%
+    S.setProfile({});
+  });
+
   /* ================= DIFFICULTY + SMALL WINS + CUSTOM ACTIVITIES ================= */
 
   test('Difficulty changes the rate for new entries (Hard: study 15/hr, run 7.5/mi)', () => {

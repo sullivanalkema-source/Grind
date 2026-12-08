@@ -18,6 +18,12 @@ const GRIND_CONFIG = {
   // Points that equal a "full" day. 100 points = 100%.
   dailyThreshold: 100,
 
+  // School days: on these weekdays (0 = Sunday ... 6 = Saturday) a full
+  // day needs fewer points. You can change both in Settings, and mark
+  // any single day "no school" on Today.
+  defaultSchoolDays: [1, 2, 3, 4, 5],
+  defaultSchoolTarget: 70,
+
   // Above the threshold, each extra point only counts this much.
   // 0.5 means every point past 100 is worth half a point.
   // Formula: score = 100 + (raw - 100) * 0.5

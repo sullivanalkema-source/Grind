@@ -962,12 +962,12 @@ input:focus { outline: none; border-color: var(--ink); }
 .vs .delta { margin-left: 0; align-self: center; }
 .vs-note { margin-top: 6px; }
 
-.seg { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--surface-2); }
-.seg button {
+.range-seg { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--surface-2); }
+.range-seg button {
   border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700;
   padding: 6px 10px; border-radius: 999px; min-height: 32px; cursor: pointer;
 }
-.seg button.on { background: var(--ink); color: var(--bg); }
+.range-seg button.on { background: var(--ink); color: var(--bg); }
 
 .donut { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 16px; align-items: center; margin-top: 12px; }
 .donut .pie-wrap { width: 128px; margin: 0; }
@@ -990,3 +990,17 @@ input:focus { outline: none; border-color: var(--ink); }
 .super-pill svg { width: 13px; height: 13px; fill: currentColor; }
 .super-pill.on { color: var(--c-standout); background: color-mix(in srgb, var(--c-standout) 16%, transparent); }
 .super-pill.hot { color: var(--on-standout); background: var(--c-standout); box-shadow: 0 0 calc(12px * var(--glow)) var(--c-standout); }
+
+/* School days: tag on Today + weekday picker in Settings */
+.school-pill {
+  margin-top: 8px; border: 0; cursor: pointer; font: inherit; font-size: 12px; font-weight: 700;
+  padding: 5px 11px; border-radius: 999px; min-height: 28px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent);
+}
+.school-pill.off { background: var(--surface-2); color: var(--muted); }
+.day-picks { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.day-pick {
+  border: 1px solid var(--line); background: var(--surface); color: var(--muted); font: inherit;
+  font-size: 13px; font-weight: 700; padding: 10px 0; border-radius: 12px; cursor: pointer;
+}
+.day-pick.selected { background: var(--ink); color: var(--bg); border-color: var(--ink); }

@@ -39,15 +39,16 @@
       : D.fromKey(key).toLocaleDateString(undefined, { weekday: 'long' });
     $('day-sub').textContent = D.fromKey(key).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
     renderStrip(byDate, key, today);
+    renderSchool(key);
 
     // --- Dial, points split, streak, week ---
-    const score = S.dayScore(dayEntries);
+    const score = S.dayScore(dayEntries, key);
     // The whole Today screen takes the day's color (see .tone-* in styles.css).
     const view = $('view-today');
     GRIND_CONFIG.colorScale.forEach(b => view.classList.remove('tone-' + b.name));
     view.classList.add('tone-' + S.colorFor(score));
-    setRing(score, isToday, dayEntries.length > 0);
-    renderSplit(dayEntries);
+    setRing(score, isToday, dayEntries.length > 0, S.targetFor(key));
+    renderSplit(dayEntries, S.targetFor(key));
     renderStreak(byDate, today);
     renderWeek(byDate, key, today);
     renderRecap(byDate, today, isToday);
@@ -165,7 +166,7 @@
     ticks.push(line);
   }
 
-  function setRing(score, isToday, hasEntries) {
+  function setRing(score, isToday, hasEntries, target) {
     const threshold = GRIND_CONFIG.dailyThreshold;
     const fill1 = s => Math.min(Math.max(s / threshold, 0), 1);
     const fill2 = s => Math.min(Math.max((s - threshold) / threshold, 0), 1);
@@ -196,7 +197,7 @@
     $('score-caption').textContent =
       shown > threshold ? 'Over the top'
       : shown >= threshold ? 'Full day'
-      : shown > 0 ? (threshold - shown) + ' to a full day'
+      : shown > 0 ? GrindApp.formatPoints(Math.max(1, Math.round((threshold - score) / 100 * target))) + ' pts to a full day'
       : isToday ? 'Log something to start' : hasEntries ? '0 points' : 'Nothing logged';
     countTo(shown);
   }
@@ -221,7 +222,33 @@
      One bar, cut into a piece per category (Work, Gym, ...), in
      lighter and lighter shades of the day's color.                   */
   const SHADES = [100, 72, 52, 38, 28, 20, 14];
-  function renderSplit(dayEntries) {
+  /* ================= SCHOOL DAY TAG =================
+     On a school weekday, a small tag under the date says how many
+     points make a full day. Tap it to mark the day "no school".     */
+  let schoolKey = null;
+  function renderSchool(key) {
+    schoolKey = key;
+    const pill = $('school-pill');
+    pill.hidden = !S.isSchoolWeekday(key);
+    if (pill.hidden) return;
+    const on = S.isSchoolDay(key);
+    pill.classList.toggle('off', !on);
+    pill.textContent = on
+      ? 'School day · ' + S.targetFor(key) + ' pts = full day'
+      : 'No school · ' + S.targetFor(key) + ' pts = full day';
+    pill.setAttribute('aria-pressed', on);
+    pill.title = on ? 'Tap if you had no school this day' : 'Tap to make this a school day again';
+  }
+  $('school-pill').addEventListener('click', () => {
+    if (!schoolKey) return;
+    const off = (GrindStorage.settings().offSchool || []).slice();
+    const i = off.indexOf(schoolKey);
+    if (i >= 0) off.splice(i, 1); else off.push(schoolKey);
+    GrindStorage.updateSettings({ offSchool: off });
+    GrindApp.refresh();
+  });
+
+  function renderSplit(dayEntries, target = GRIND_CONFIG.dailyThreshold) {
     const parts = S.breakdown(dayEntries);
     const raw = S.rawPoints(dayEntries);
     $('raw-points').textContent = raw > 0 ? GrindApp.formatPoints(raw) + ' pts' : '';
@@ -245,9 +272,9 @@
       legend.appendChild(item);
     });
     // Empty room up to 100, so the bar also shows how far you are.
-    if (total < GRIND_CONFIG.dailyThreshold) {
+    if (total < target) {
       const rest = document.createElement('i');
-      rest.style.flex = String(GRIND_CONFIG.dailyThreshold - total);
+      rest.style.flex = String(target - total);
       rest.className = 'rest';
       bar.appendChild(rest);
     }

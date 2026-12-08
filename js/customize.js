@@ -284,10 +284,43 @@
     });
   }
 
+  /* ---------------- School days ---------------- */
+
+  function renderSchool() {
+    const settings = GrindStorage.settings();
+    const box = $('school-days');
+    box.innerHTML = '';
+    // Monday first, like the calendar.
+    [1, 2, 3, 4, 5, 6, 0].forEach(d => {
+      const name = new Date(2026, 0, 4 + d).toLocaleDateString(undefined, { weekday: 'short' }); // Jan 4 2026 = Sunday
+      const on = settings.schoolDays.includes(d);
+      const b = el('button', 'day-pick' + (on ? ' selected' : ''), name);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', on);
+      b.addEventListener('click', () => {
+        const days = GrindStorage.settings().schoolDays.slice();
+        const i = days.indexOf(d);
+        if (i >= 0) days.splice(i, 1); else days.push(d);
+        GrindStorage.updateSettings({ schoolDays: days });
+        GrindApp.refresh();
+        renderSchool();
+      });
+      box.appendChild(b);
+    });
+    $('school-target').value = settings.schoolTarget;
+  }
+  $('school-target').addEventListener('change', () => {
+    const v = Math.round(Number($('school-target').value));
+    if (!Number.isFinite(v) || v < 10 || v > 200) { $('school-target').value = GrindStorage.settings().schoolTarget; return; }
+    GrindStorage.updateSettings({ schoolTarget: v });
+    GrindApp.refresh();
+  });
+
   /* ---------------- Start ---------------- */
 
   function renderAll() {
     renderThemes();
+    renderSchool();
     renderDifficulty();
     renderActivities();
   }

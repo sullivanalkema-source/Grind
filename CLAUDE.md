@@ -36,6 +36,7 @@ A personal productivity tracker (like Whoop's strain score, but for productivity
 - Calendar colors by ROUNDED score: 0 empty gray, 1–39 red, 40–69 orange, 70–99 green, 100+ accent with glow.
 
 ## Decisions made with Sully (2026-12-07)
+- School days (settings schoolDays, default Mon–Fri; schoolTarget default 70): dayScore scales raw points by dailyThreshold/targetFor(date), so 70 pts = 100% on school days. offSchool = dates tapped "no school" on Today. Re-scores history like other settings.
 - Streak = days in a row at 80%+ (config streakThreshold). Super streak = days at 100%+ (superStreakThreshold); streak badges use the super streak.
 - Today never breaks a streak while in progress (counts from yesterday; today adds once it hits the threshold).
 - Streak days and colors use the rounded score (79.6 counts as 80).

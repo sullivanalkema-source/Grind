@@ -153,7 +153,7 @@
     head.appendChild(el('div', 'card-label', 'Points by activity'));
 
     // A small switch: 7d / 30d / 90d / All.
-    const seg = el('div', 'seg');
+    const seg = el('div', 'range-seg');
     seg.setAttribute('role', 'group');
     seg.setAttribute('aria-label', 'Time range');
     const segBtns = GRIND_CONFIG.pieRanges.map((r, i) => {
