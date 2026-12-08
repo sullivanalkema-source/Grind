@@ -16,8 +16,20 @@ const GrindApp = (function () {
 
   // Redraws the screen you're looking at (call after saving data).
   function refresh() {
+    applyTheme(); // a backup you import can bring its own theme
     if (screens[currentView]) screens[currentView]();
   }
+
+  // Colors: sets <html data-theme="..."> (styles.css has each theme's colors)
+  // and the phone's status bar color.
+  function applyTheme() {
+    const id = GrindStorage.settings().theme || GRIND_CONFIG.defaultTheme;
+    const theme = GRIND_CONFIG.themes.find(t => t.id === id) || GRIND_CONFIG.themes[0];
+    document.documentElement.dataset.theme = theme.id;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme.bg);
+  }
+  applyTheme();
 
   /* ---------------- Tabs ---------------- */
 
@@ -233,5 +245,5 @@ const GrindApp = (function () {
     return String(GrindScoring.display(p));
   }
 
-  return { registerScreen, refresh, showView, confirmBox, toast, formatMinutes, formatAmount, formatTotal, formatPoints };
+  return { registerScreen, refresh, applyTheme, showView, confirmBox, toast, formatMinutes, formatAmount, formatTotal, formatPoints };
 })();

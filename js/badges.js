@@ -65,6 +65,7 @@
     body.innerHTML = '';
     const list = S.badges(GrindStorage.entries(), D.todayKey());
     const earnedCount = list.filter(b => b.earned).length;
+    $('badges-sub').textContent = earnedCount + ' of ' + list.length + ' earned';
 
     // Header: total + one colored chip per category
     const head = el('div', 'card badges-head');

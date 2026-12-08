@@ -29,49 +29,61 @@
     const today = D.todayKey();
     if (viewKey && viewKey >= today) viewKey = null; // never show the future
     const key = currentDay();
+    const isToday = key === today;
 
     const byDate = S.groupByDate(GrindStorage.entries());
     const dayEntries = (byDate[key] || []).slice().sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
 
-    // --- Header ---
-    $('day-label').textContent = key === today ? 'Today' : key === D.addDays(today, -1) ? 'Yesterday' : D.label(key);
+    // --- Title + date strip ---
+    $('day-label').textContent = isToday ? 'Today' : key === D.addDays(today, -1) ? 'Yesterday'
+      : D.fromKey(key).toLocaleDateString(undefined, { weekday: 'long' });
     $('day-sub').textContent = D.fromKey(key).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
-    $('next-day').disabled = key >= today;
+    renderStrip(byDate, key, today);
 
-    // --- Ring + numbers ---
+    // --- Dial, points split, streak, week ---
     const score = S.dayScore(dayEntries);
-    const raw = S.rawPoints(dayEntries);
-    setRing(score);
-    $('raw-points').textContent = raw > 0 ? GrindApp.formatPoints(raw) + ' raw points' : '';
-    $('breakdown').textContent = S.breakdown(dayEntries).map(c => c.label + ' ' + GrindApp.formatPoints(c.points)).join(' · ');
-
-    // --- Streak flame + Monday recap (only when looking at today) ---
-    renderStreak(byDate, today, key === today);
-    renderRecap(byDate, today, key === today);
+    // The whole Today screen takes the day's color (see .tone-* in styles.css).
+    const view = $('view-today');
+    GRIND_CONFIG.colorScale.forEach(b => view.classList.remove('tone-' + b.name));
+    view.classList.add('tone-' + S.colorFor(score));
+    setRing(score, isToday, dayEntries.length > 0);
+    renderSplit(dayEntries);
+    renderStreak(byDate, today);
+    renderWeek(byDate, key, today);
+    renderRecap(byDate, today, isToday);
     if (typeof GrindTimer !== 'undefined') GrindTimer.renderBanner(); // timer.js loads after this file
 
-    // --- Activity list ---
-    $('list-title').textContent = (key === today ? "Today's" : $('day-label').textContent + "'s") + ' activities';
+    // --- The day's log (small wins are checked in their own tile) ---
+    $('list-title').textContent = isToday ? "Today's log" : $('day-label').textContent + "'s log";
     const list = $('entry-list');
     list.innerHTML = '';
     const logged = dayEntries.filter(e => { const a = S.getActivity(e.type); return !a || a.unit !== 'check'; });
-    for (const entry of logged) list.appendChild(entryRow(entry));
+    for (const entry of logged) list.appendChild(entryRow(entry, () => openSheet(entry)));
+    $('list-count').textContent = logged.length ? logged.length + (logged.length === 1 ? ' log' : ' logs') : '';
     $('entry-empty').hidden = logged.length > 0;
+    $('entry-empty').textContent = isToday ? 'Nothing logged yet. Tap “+ Log” to start.' : 'Nothing logged this day.';
     renderWins(dayEntries, key);
-    $('entry-empty').textContent = key === today
-      ? 'Nothing logged yet. Tap “Log an activity” to start.'
-      : 'Nothing logged this day.';
   }
 
-  // Builds one tappable row: "Study · 1 hr 30 min · note ........ +30"
+  // One row of a log timeline: time on the left, then icon, name, amount and points.
+  // "3:40 PM · Study · 2 hr ........ +40". Used here and by the Calendar.
   // (Built with textContent, never raw HTML, so a note can't break the page.)
-  function entryRow(entry) {
+  function entryRow(entry, onTap) {
     const activity = S.getActivity(entry.type);
     const li = document.createElement('li');
     const btn = document.createElement('button');
     btn.className = 'entry';
     btn.type = 'button';
     btn.setAttribute('aria-label', 'Edit entry');
+
+    // When it was logged (the time you tapped Save).
+    const when = document.createElement('time');
+    const made = entry.createdAt ? new Date(entry.createdAt) : null;
+    if (made && !isNaN(made)) {
+      const parts = made.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }).split(' ');
+      when.textContent = parts[0];
+      if (parts[1]) { when.appendChild(document.createElement('br')); when.append(parts[1]); }
+    }
 
     const main = document.createElement('div');
     main.className = 'entry-main';
@@ -87,88 +99,106 @@
     pts.className = 'entry-points';
     pts.textContent = '+' + GrindApp.formatPoints(S.entryPoints(entry));
 
-    btn.append(GrindIcons.badge(activity), main, pts);
-    btn.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>');
-    btn.addEventListener('click', () => openSheet(entry));
+    btn.append(when, GrindIcons.badge(activity), main, pts);
+    btn.addEventListener('click', onTap);
     li.appendChild(btn);
     return li;
   }
 
-  /* ================= THE RING ================= */
+  /* ================= DATE STRIP =================
+     Seven day buttons. Normally the last 7 days; when you look further
+     back, the strip slides so the day you're on stays in view.        */
+  function renderStrip(byDate, key, today) {
+    const strip = $('date-strip');
+    strip.innerHTML = '';
+    const end = D.addDays(key, 3) < today ? D.addDays(key, 3) : today;
+    for (let i = 6; i >= 0; i--) {
+      const day = D.addDays(end, -i);
+      const date = D.fromKey(day);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'strip-day' + (day === key ? ' selected' : '');
+      const has = (byDate[day] || []).length > 0;
+      const small = document.createElement('small');
+      small.textContent = date.toLocaleDateString(undefined, { weekday: 'short' });
+      const num = document.createElement('b');
+      num.textContent = date.getDate();
+      const dot = document.createElement('i');
+      dot.className = has ? S.colorFor(S.scoreOn(byDate, day)) : 'none';
+      b.append(small, num, dot);
+      b.setAttribute('aria-label', date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }));
+      if (day === key) b.setAttribute('aria-current', 'date');
+      b.addEventListener('click', () => { viewKey = day === today ? null : day; render(); });
+      strip.appendChild(b);
+    }
+  }
 
-  const RADIUS = 86;
-  const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+  /* ================= THE DIAL =================
+     A half circle from 0 (left) to 100 (right). Past 100, a bright
+     second lap fills over it, up to 200.                             */
+
+  const ARC = Math.PI * 120;   // length of the half circle (radius 120)
   const lap1 = $('ring-lap1');
   const lap2 = $('ring-lap2');
 
-  // Each arc is a dashed outline with one dash as long as the whole
-  // circle. Sliding the dash (dashoffset) shows more or less of it.
+  // Each arc is a dashed line with one dash as long as the whole arc.
+  // Sliding the dash (dashoffset) shows more or less of it.
   [lap1, lap2].forEach(c => {
-    c.style.strokeDasharray = CIRCUMFERENCE;
-    c.style.strokeDashoffset = CIRCUMFERENCE; // start empty
+    c.style.strokeDasharray = ARC;
+    c.style.strokeDashoffset = ARC; // start empty
   });
 
-  // 50 tick marks inside the ring, one every 2%. Every 5th (each 10%)
-  // is longer. They're drawn once; setRing() lights up the ones reached.
-  const TICKS = 50;
+  // 21 tick marks inside the arc, one every 5%. Every 25% is longer.
+  const TICKS = 21;
   const ticks = [];
   for (let i = 0; i < TICKS; i++) {
-    const angle = (i / TICKS) * 2 * Math.PI;
+    const angle = Math.PI - (i / (TICKS - 1)) * Math.PI;
     const major = i % 5 === 0;
-    const r1 = major ? 66 : 70, r2 = 74; // inner and outer end of the tick
+    const r1 = major ? 88 : 94, r2 = 100;
     const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-    line.setAttribute('x1', 100 + r1 * Math.cos(angle));
-    line.setAttribute('y1', 100 + r1 * Math.sin(angle));
-    line.setAttribute('x2', 100 + r2 * Math.cos(angle));
-    line.setAttribute('y2', 100 + r2 * Math.sin(angle));
+    line.setAttribute('x1', 150 + r1 * Math.cos(angle));
+    line.setAttribute('y1', 150 - r1 * Math.sin(angle));
+    line.setAttribute('x2', 150 + r2 * Math.cos(angle));
+    line.setAttribute('y2', 150 - r2 * Math.sin(angle));
     if (major) line.classList.add('major');
     $('ring-ticks').appendChild(line);
     ticks.push(line);
   }
-  const tip = $('ring-tip');
 
-  function setRing(score) {
+  function setRing(score, isToday, hasEntries) {
     const threshold = GRIND_CONFIG.dailyThreshold;
-    // How full each lap is, from 0 to 1. Past 200% lap 2 just stays full.
     const fill1 = s => Math.min(Math.max(s / threshold, 0), 1);
     const fill2 = s => Math.min(Math.max((s - threshold) / threshold, 0), 1);
 
-    // Order matters: going up, lap 1 finishes before lap 2 starts.
-    // Going down, lap 2 empties before lap 1 does.
+    // Going up, lap 1 finishes before lap 2 starts; going down, lap 2 empties first.
     const goingUp = score >= ringScore;
-    const lap1Moves = fill1(score) !== fill1(ringScore);
-    const lap2Moves = fill2(score) !== fill2(ringScore);
-    lap1.style.transitionDelay = !goingUp && lap2Moves ? '0.6s' : '0s';
-    lap2.style.transitionDelay = goingUp && lap1Moves ? '0.6s' : '0s';
+    lap1.style.transitionDelay = !goingUp && fill2(score) !== fill2(ringScore) ? '0.6s' : '0s';
+    lap2.style.transitionDelay = goingUp && fill1(score) !== fill1(ringScore) ? '0.6s' : '0s';
 
-    // The tip dot sits at the end of whichever lap is filling. Its angle
-    // keeps counting past 360° on lap 2 so it spins forward, not backward.
-    const tipTurns = fill1(score) + fill2(score);
-    tip.classList.toggle('off', score <= 0);
-
-    // Light up the ticks you've reached (all of them past 100%).
-    const lit = Math.round(fill1(score) * TICKS);
-    ticks.forEach((t, i) => t.classList.toggle('lit', i < lit && score > 0));
+    const lit = Math.round(fill1(score) * (TICKS - 1));
+    ticks.forEach((t, i) => t.classList.toggle('lit', i <= lit && score > 0));
 
     // A tiny pause lets the browser draw the starting point first, so
-    // the very first load animates up from 0 instead of jumping.
+    // the first load animates up from 0 instead of jumping.
     requestAnimationFrame(() => {
-      lap1.style.strokeDashoffset = CIRCUMFERENCE * (1 - fill1(score));
-      lap2.style.strokeDashoffset = CIRCUMFERENCE * (1 - fill2(score));
-      tip.style.transform = 'rotate(' + tipTurns * 360 + 'deg)';
+      lap1.style.strokeDashoffset = ARC * (1 - fill1(score));
+      lap2.style.strokeDashoffset = ARC * (1 - fill2(score));
+      // A round line cap draws a dot even when the arc is empty, so hide empty arcs.
+      lap1.style.opacity = fill1(score) > 0 ? 1 : 0;
+      lap2.style.opacity = fill2(score) > 0 ? 1 : 0;
     });
     ringScore = score;
 
-    // Color the ring by how good the day is (red / yellow / green / blue 100%+),
-    // using the same color buckets as the calendar.
-    const wrap = document.querySelector('.ring-wrap');
-    GRIND_CONFIG.colorScale.forEach(b => wrap.classList.remove(b.name));
-    wrap.classList.add(S.colorFor(score));
-    // The rest of the screen (buttons, points, tab) follows the ring's color.
-    if (!document.getElementById('view-today').hidden) document.body.dataset.tone = S.colorFor(score);
-    wrap.classList.toggle('over-100', S.display(score) > threshold);
-    $('score-caption').textContent = S.display(score) > threshold ? 'Over the top' : 'Grind';
-    countTo(S.display(score));
+    // Buttons and highlights follow the day's color while you're on Today.
+    if (!$('view-today').hidden) document.body.dataset.tone = S.colorFor(score);
+    const shown = S.display(score);
+    $('gauge').classList.toggle('over-100', shown > threshold);
+    $('score-caption').textContent =
+      shown > threshold ? 'Over the top'
+      : shown >= threshold ? 'Full day'
+      : shown > 0 ? (threshold - shown) + ' to a full day'
+      : isToday ? 'Log something to start' : hasEntries ? '0 points' : 'Nothing logged';
+    countTo(shown);
   }
 
   // Counts the big number up (or down) to its new value.
@@ -187,6 +217,65 @@
     countFrame = requestAnimationFrame(step);
   }
 
+  /* ================= POINTS SPLIT =================
+     One bar, cut into a piece per category (Work, Gym, ...), in
+     lighter and lighter shades of the day's color.                   */
+  const SHADES = [100, 72, 52, 38, 28, 20, 14];
+  function renderSplit(dayEntries) {
+    const parts = S.breakdown(dayEntries);
+    const raw = S.rawPoints(dayEntries);
+    $('raw-points').textContent = raw > 0 ? GrindApp.formatPoints(raw) + ' pts' : '';
+    const bar = $('split-bar');
+    const legend = $('breakdown');
+    bar.innerHTML = '';
+    legend.innerHTML = '';
+    const shade = i => 'color-mix(in srgb, var(--ring) ' + SHADES[Math.min(i, SHADES.length - 1)] + '%, var(--surface))';
+    const total = parts.reduce((a, c) => a + c.points, 0);
+    parts.forEach((c, i) => {
+      const seg = document.createElement('i');
+      seg.style.flex = String(c.points);
+      seg.style.background = shade(i);
+      bar.appendChild(seg);
+      const item = document.createElement('span');
+      const dot = document.createElement('i');
+      dot.style.background = shade(i);
+      const b = document.createElement('b');
+      b.textContent = GrindApp.formatPoints(c.points);
+      item.append(dot, c.label + ' ', b);
+      legend.appendChild(item);
+    });
+    // Empty room up to 100, so the bar also shows how far you are.
+    if (total < GRIND_CONFIG.dailyThreshold) {
+      const rest = document.createElement('i');
+      rest.style.flex = String(GRIND_CONFIG.dailyThreshold - total);
+      rest.className = 'rest';
+      bar.appendChild(rest);
+    }
+    if (!parts.length) legend.textContent = 'No points yet.';
+  }
+
+  /* ================= THIS WEEK =================
+     The week score (live while the week is going) and a bar per day. */
+  function renderWeek(byDate, key, today) {
+    const monday = D.mondayOf(key);
+    const week = S.weekSummary(byDate, monday, today);
+    $('week-num').textContent = week ? S.display(week.score) : '–';
+    $('week-unit').textContent = week ? (week.inProgress ? 'live' : 'final') : '';
+    const bars = $('week-bars');
+    bars.innerHTML = '';
+    D.weekDays(monday).forEach(day => {
+      const bar = document.createElement('i');
+      if (day > today) bar.className = 'future';
+      else {
+        const s = S.display(S.scoreOn(byDate, day));
+        bar.className = S.colorFor(s);
+        bar.style.height = Math.max(8, Math.min(100, s / 1.25)) + '%';
+      }
+      if (day === key) bar.classList.add('selected');
+      bars.appendChild(bar);
+    });
+  }
+
   /* ================= MOVING BETWEEN DAYS ================= */
 
   function goDay(offset) {
@@ -195,8 +284,6 @@
     viewKey = next === D.todayKey() ? null : next;
     render();
   }
-  $('prev-day').addEventListener('click', () => goDay(-1));
-  $('next-day').addEventListener('click', () => goDay(1));
 
   // Swipe: right = previous day, left = next day.
   let touchStart = null;
@@ -219,11 +306,14 @@
   const form = $('log-sheet');
   let editingId = null;     // id of the entry being edited, or null for a new one
   let selectedType = null;  // e.g. 'study'
-  let selectedMinutes = null; // from a quick time button
-  let customTime = false;   // true when the hour/minute wheels are showing
+  let picked = null;        // amount from a quick button (minutes, miles or a count)
+  let customMode = false;   // true when the scroll wheels are showing
+  let spec = null;          // how the amount is picked for the current activity (see pickerSpec)
+  let specKey = null;       // which activity the buttons and wheels were built for
+  let wheels = [];          // the wheel columns showing right now
 
-  // Build the activity buttons and quick-time buttons from config.js,
-  // so adding an activity there makes it appear here automatically.
+  // Build the activity buttons from config.js, so adding an activity
+  // there makes it appear here automatically.
   // (Rebuilt each time the form opens, so hidden/new activities show up right.)
   function buildTypeGrid(currentType) {
     $('type-grid').innerHTML = '';
@@ -242,67 +332,185 @@
         $('type-grid').appendChild(b);
       });
   }
-  // Quick buttons: "30 min", "1 hr", "1 hr 30", "2 hr"
-  const chipLabel = min => { const h = Math.floor(min / 60), m = min % 60; return h ? h + ' hr' + (m ? ' ' + m : '') : m + ' min'; };
-  GRIND_CONFIG.quickTimes.forEach(min => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'chip';
-    b.dataset.min = min;
-    b.textContent = chipLabel(min);
-    b.addEventListener('click', () => {
-      customTime = false;
-      selectedMinutes = min;
-      updateForm();
+
+  /* ---------------- Picking an amount ----------------
+     Time, miles and counts (like pages) all work the same way: a row of
+     quick buttons, and a big Custom button that opens scroll wheels.
+     pickerSpec() describes the buttons and wheels for one activity.   */
+  const pad2 = n => String(n).padStart(2, '0');
+  const timeChip = min => { const h = Math.floor(min / 60), m = min % 60; return h ? h + ' hr' + (m ? ' ' + m : '') : m + ' min'; };
+
+  function pickerSpec(activity) {
+    if (activity.unit === 'time') return {
+      key: 'time', label: 'Time', quick: GRIND_CONFIG.quickTimes, chip: timeChip, customWord: 'time', start: 45,
+      cols: [{ size: 13, fmt: String, after: 'hr', name: 'Hours' }, { size: 60, fmt: pad2, after: 'min', name: 'Minutes' }],
+      toValue: ([h, m]) => h * 60 + m,
+      fromValue: v => [Math.min(12, Math.floor(v / 60)), Math.round(v % 60) % 60],
+      show: v => GrindApp.formatMinutes(v),
+    };
+    if (activity.unit === 'distance') return {
+      key: 'distance:' + activity.id, label: 'Distance', quick: activity.quick || GRIND_CONFIG.quickMiles, chip: v => v + ' mi', customWord: 'distance', start: 1,
+      // Two wheels: whole miles, then tenths ("3 . 5 mi")
+      cols: [{ size: 51, fmt: String, after: '.', name: 'Miles' }, { size: 10, fmt: String, after: 'mi', name: 'Tenths of a mile' }],
+      toValue: ([m, t]) => m + t / 10,
+      fromValue: v => { const tenths = Math.round(v * 10); return [Math.min(50, Math.floor(tenths / 10)), tenths % 10]; },
+      show: v => v + ' mi',
+    };
+    // Counts: three digit wheels, like a combination lock ("0 2 5 pages")
+    const one = activity.word || 'item', many = one + 's';
+    return {
+      key: 'count:' + activity.id, label: many[0].toUpperCase() + many.slice(1), quick: activity.quick || GRIND_CONFIG.quickCounts,
+      chip: v => v + ' ' + (v === 1 ? one : many), customWord: 'amount', start: 25,
+      cols: [{ size: 10, fmt: String, after: '', name: 'Hundreds' }, { size: 10, fmt: String, after: '', name: 'Tens' }, { size: 10, fmt: String, after: many, name: 'Ones' }],
+      toValue: ([h, t, o]) => h * 100 + t * 10 + o,
+      fromValue: v => { v = Math.max(0, Math.min(999, Math.round(v))); return [Math.floor(v / 100), Math.floor(v / 10) % 10, v % 10]; },
+      show: v => v + ' ' + (v === 1 ? one : many),
+    };
+  }
+
+  // Builds the quick buttons and wheels for an activity (only when it changes).
+  // Returns true if they were rebuilt.
+  function ensurePicker(activity) {
+    const next = pickerSpec(activity);
+    if (next.key === specKey) { spec = next; return false; }
+    spec = next;
+    specKey = next.key;
+    $('pick-label').textContent = spec.label;
+
+    const chips = $('pick-chips');
+    chips.innerHTML = '';
+    spec.quick.forEach(v => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.dataset.v = v;
+      b.textContent = spec.chip(v);
+      b.addEventListener('click', () => { customMode = false; picked = v; updateForm(); });
+      chips.appendChild(b);
     });
-    $('time-chips').appendChild(b);
-  });
+
+    const box = $('custom-wheels');
+    box.querySelectorAll('.wheel-col').forEach(c => c.remove());
+    wheels = spec.cols.map(col => {
+      const w = makeWheel(col.size, col.fmt, col.name, () => { $('form-error').textContent = ''; updatePreview(); });
+      const wrap = document.createElement('div');
+      wrap.className = 'wheel-col';
+      const after = document.createElement('span');
+      after.textContent = col.after;
+      if (!col.after) after.className = 'empty';
+      wrap.append(w.el, after);
+      box.appendChild(wrap);
+      return w;
+    });
+    return true;
+  }
+
+  const wheelValue = () => spec.toValue(wheels.map(w => w.get()));
+  function setWheels(value) {
+    const parts = spec.fromValue(value);
+    wheels.forEach((w, i) => w.set(parts[i], false, true));
+    updatePreview();
+  }
+
   $('custom-btn').addEventListener('click', () => {
-    // Start the wheels at whatever was picked (or 45 min), so it's a small nudge.
-    const start = selectedMinutes || (customTime ? wheelMinutes() : 45);
-    customTime = true;
+    // Start the wheels at whatever was picked, so it's a small nudge.
+    const start = picked !== null ? picked : customMode ? wheelValue() : spec.start;
+    customMode = true;
     updateForm();
     setWheels(start);
   });
 
-  /* ---------------- Custom time wheels ----------------
-     Two scrolling columns that snap row by row, like the iPhone alarm
-     clock. Whichever row sits in the middle band is the value.      */
+  /* ---------------- Scroll wheels ----------------
+     Columns of numbers that you drag up and down, like the iPhone alarm
+     clock. Whichever row sits in the middle band is the value.
+     We move them ourselves (instead of letting the browser scroll), so
+     a drag on a wheel can never scroll the page or the sheet behind it. */
   const ROW = 40; // px per row (matches CSS)
-  function buildWheel(el, max, label) {
-    for (let i = 0; i <= max; i++) {
+  function makeWheel(size, fmt, name, onChange) {
+    const el = document.createElement('div');
+    el.className = 'wheel';
+    el.tabIndex = 0;
+    el.setAttribute('role', 'spinbutton');
+    el.setAttribute('aria-label', name);
+    el.setAttribute('aria-valuemin', 0);
+    el.setAttribute('aria-valuemax', size - 1);
+    const track = document.createElement('div');
+    track.className = 'wheel-track';
+    for (let i = 0; i < size; i++) {
       const row = document.createElement('div');
       row.className = 'wheel-row';
-      row.textContent = label(i);
-      row.addEventListener('click', () => el.scrollTo({ top: i * ROW, behavior: 'smooth' }));
-      el.appendChild(row);
+      row.textContent = fmt(i);
+      track.appendChild(row);
     }
-    let settle = null;
-    el.addEventListener('scroll', () => {
-      markCenter(el);
-      clearTimeout(settle);
-      settle = setTimeout(() => { $('form-error').textContent = ''; updatePreview(); }, 90);
-    }, { passive: true });
-  }
-  const wheelIndex = el => Math.max(0, Math.min(el.children.length - 1, Math.round(el.scrollTop / ROW)));
-  function markCenter(el) {
-    const i = wheelIndex(el);
-    [...el.children].forEach((r, j) => r.classList.toggle('on', j === i));
-  }
-  buildWheel($('wheel-hours'), 12, i => String(i));
-  buildWheel($('wheel-mins'), 59, i => String(i).padStart(2, '0'));
-  function wheelMinutes() {
-    return wheelIndex($('wheel-hours')) * 60 + wheelIndex($('wheel-mins'));
-  }
-  function setWheels(total) {
-    const h = Math.min(12, Math.floor(total / 60)), m = Math.round(total % 60);
-    requestAnimationFrame(() => {
-      $('wheel-hours').scrollTop = h * ROW;
-      $('wheel-mins').scrollTop = m * ROW;
-      markCenter($('wheel-hours'));
-      markCenter($('wheel-mins'));
-      updatePreview();
+    el.appendChild(track);
+
+    const clamp = i => Math.max(0, Math.min(size - 1, i));
+    let index = 0, offset = 0;
+
+    function draw(px, animate) {
+      track.style.transition = animate ? 'transform 0.3s cubic-bezier(.2, .8, .3, 1)' : 'none';
+      track.style.transform = 'translateY(' + (-px) + 'px)';
+      const on = clamp(Math.round(px / ROW));
+      [...track.children].forEach((r, j) => r.classList.toggle('on', j === on));
+    }
+    function set(i, animate, silent) {
+      const changed = clamp(i) !== index;
+      index = clamp(i);
+      offset = index * ROW;
+      draw(offset, animate);
+      el.setAttribute('aria-valuenow', index);
+      el.setAttribute('aria-valuetext', fmt(index));
+      if (!silent && changed) onChange();
+    }
+
+    // Drag with a finger (or mouse). A quick flick keeps spinning a bit.
+    let drag = null;
+    el.addEventListener('pointerdown', e => {
+      el.setPointerCapture(e.pointerId);
+      drag = { y: e.clientY, start: offset, moved: false, samples: [{ y: e.clientY, t: e.timeStamp }] };
+      draw(offset, false);
     });
+    el.addEventListener('pointermove', e => {
+      if (!drag) return;
+      const dy = e.clientY - drag.y;
+      if (Math.abs(dy) > 4) drag.moved = true;
+      offset = Math.max(-ROW * 0.6, Math.min((size - 1) * ROW + ROW * 0.6, drag.start - dy));
+      draw(offset, false);
+      drag.samples.push({ y: e.clientY, t: e.timeStamp });
+      if (drag.samples.length > 6) drag.samples.shift();
+    });
+    function release(e) {
+      if (!drag) return;
+      const d = drag;
+      drag = null;
+      if (!d.moved) {
+        // A tap: jump to the row you tapped.
+        const box = el.getBoundingClientRect();
+        set(index + Math.round((e.clientY - (box.top + box.height / 2)) / ROW), true);
+        return;
+      }
+      const first = d.samples[0], last = d.samples[d.samples.length - 1];
+      const speed = last.t > first.t ? (last.y - first.y) / (last.t - first.t) : 0; // px per ms
+      const fling = Math.abs(speed) > 0.3 ? -speed * 160 : 0;
+      set(Math.round((offset + fling) / ROW), true);
+    }
+    el.addEventListener('pointerup', release);
+    el.addEventListener('pointercancel', release);
+
+    // Laptop: mouse wheel / trackpad and arrow keys.
+    let wheelAcc = 0;
+    el.addEventListener('wheel', e => {
+      e.preventDefault();
+      wheelAcc += e.deltaY;
+      if (Math.abs(wheelAcc) >= 30) { set(index + Math.sign(wheelAcc), true); wheelAcc = 0; }
+    }, { passive: false });
+    el.addEventListener('keydown', e => {
+      if (e.key === 'ArrowUp') { e.preventDefault(); set(index - 1, true); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); set(index + 1, true); }
+    });
+
+    set(0, false, true);
+    return { el, get: () => index, set };
   }
 
   // Note stays a small link until you tap it.
@@ -317,32 +525,29 @@
     updateForm();
   }
 
+  const usesPicker = a => a && (a.unit === 'time' || a.unit === 'distance' || a.unit === 'count');
+
   // Opens the sheet. With an entry: edit mode. Without: new entry.
   function openSheet(entry) {
     editingId = entry ? entry.id : null;
     selectedType = entry ? entry.type : null;
     buildTypeGrid(selectedType);
-    selectedMinutes = null;
-    customTime = false;
+    picked = null;
+    customMode = false;
     let wheelStart = null;
-    $('number-input').value = '';
     $('note').value = entry ? entry.note || '' : '';
     showNote(!!(entry && entry.note));
     $('entry-date').value = entry ? entry.date : currentDay();
     $('entry-date').max = D.todayKey();
 
     const activity = entry && S.getActivity(entry.type);
-    if (activity && activity.unit === 'time') {
-      if (GRIND_CONFIG.quickTimes.includes(entry.amount)) {
-        selectedMinutes = entry.amount;
-      } else {
-        customTime = true;
-        wheelStart = entry.amount;
-      }
+    if (usesPicker(activity)) {
+      ensurePicker(activity);
+      if (spec.quick.includes(Number(entry.amount))) picked = Number(entry.amount);
+      else { customMode = true; wheelStart = Number(entry.amount); }
     }
-    if (activity && (activity.unit === 'distance' || activity.unit === 'count')) $('number-input').value = entry.amount;
 
-    $('sheet-title').textContent = entry ? 'Edit activity' : 'Log activity';
+    $('sheet-title').textContent = entry ? 'Edit activity' : 'Log an activity';
     $('save-btn').textContent = entry ? 'Save changes' : 'Save';
     $('delete-btn').hidden = !entry;
     $('form-error').textContent = '';
@@ -358,61 +563,48 @@
     $('sheet-backdrop').hidden = true;
   }
 
-  // Reads the amount from whichever input is showing.
+  // Reads the amount from the quick buttons or the wheels.
   // Returns { amount } or { error }.
   function readAmount() {
     const activity = S.getActivity(selectedType);
     if (!activity) return { error: 'Pick an activity type.' };
-
     if (activity.unit === 'session' || activity.unit === 'check') return { amount: 1 };
-
-    if (activity.unit === 'distance' || activity.unit === 'count') {
-      const text = $('number-input').value.trim().replace(',', '.'); // allow "2,5" too
-      return { amount: text === '' ? '' : Number(text) };
-    }
-
-    // time
-    if (!customTime) return { amount: selectedMinutes === null ? '' : selectedMinutes };
-    return { amount: wheelMinutes() };
+    if (customMode) return { amount: wheelValue() };
+    return { amount: picked === null ? '' : picked };
   }
 
   // Shows the right inputs for the chosen activity and updates the points preview.
   function updateForm() {
     const activity = S.getActivity(selectedType);
     document.querySelectorAll('.type-btn').forEach(b => b.classList.toggle('selected', b.dataset.type === selectedType));
-    document.querySelectorAll('#time-chips .chip').forEach(c => c.classList.toggle('selected',
-      !customTime && Number(c.dataset.min) === selectedMinutes));
-    $('custom-btn').classList.toggle('selected', customTime);
 
-    $('amount-time').hidden = !activity || activity.unit !== 'time';
-    // Miles and counts (pages) share one number box; just relabel it.
-    const usesNumber = activity && (activity.unit === 'distance' || activity.unit === 'count');
-    $('amount-number').hidden = !usesNumber;
-    if (usesNumber) {
-      const isCount = activity.unit === 'count';
-      const unitWord = isCount ? (activity.word || 'item') + 's' : 'miles';
-      $('number-label').textContent = isCount ? unitWord[0].toUpperCase() + unitWord.slice(1) : 'Distance';
-      $('number-unit').textContent = unitWord;
-      $('number-input').inputMode = isCount ? 'numeric' : 'decimal'; // iPhone keypad with or without a "."
-      $('number-input').placeholder = isCount ? '0' : '0.0';
+    const picker = usesPicker(activity);
+    $('amount-pick').hidden = !picker;
+    if (picker && ensurePicker(activity)) {
+      // Switched to a different kind of amount (say, from minutes to miles): start fresh.
+      picked = null;
+      customMode = false;
+    }
+    if (picker) {
+      document.querySelectorAll('#pick-chips .chip').forEach(c => c.classList.toggle('selected', !customMode && Number(c.dataset.v) === picked));
+      $('custom-btn').classList.toggle('selected', customMode);
+      $('custom-wheels').hidden = !customMode;
     }
     $('amount-session').hidden = !activity || (activity.unit !== 'session' && activity.unit !== 'check');
-    $('custom-time').hidden = !customTime;
-
     updatePreview();
   }
 
   // "+30 points · Today 50% → 80%"
   function updatePreview() {
-    // The Custom button shows the wheel's time once you're using it.
-    $('custom-btn').textContent = customTime ? 'Custom · ' + (wheelMinutes() ? GrindApp.formatMinutes(wheelMinutes()) : '0 min') : 'Custom time';
+    // The Custom button shows the wheels' value once you're using them.
+    if (spec) $('custom-btn').textContent = customMode ? 'Custom · ' + spec.show(wheelValue()) : 'Custom ' + spec.customWord;
     const preview = $('preview');
     preview.textContent = '';
     if (!selectedType) { preview.textContent = 'Pick an activity to see the points.'; return; }
 
     const { amount, error } = readAmount();
     const check = error ? { ok: false } : S.validateAmount(selectedType, amount);
-    if (!check.ok) { preview.textContent = 'Enter an amount to see the points.'; return; }
+    if (!check.ok) { preview.textContent = customMode ? 'Spin the wheels to set an amount.' : 'Pick an amount to see the points.'; return; }
 
     const date = $('entry-date').value || currentDay();
     const others = GrindStorage.entries().filter(e => e.date === date && e.id !== editingId);
@@ -428,14 +620,13 @@
     const strong = document.createElement('strong');
     strong.textContent = '+' + GrindApp.formatPoints(points) + ' points';
     const dayName = date === D.todayKey() ? 'Today' : D.label(date);
-    preview.append(strong, ' · ' + dayName + ' ' + S.display(before) + '% → ' + S.display(after) + '%');
+    preview.append(strong, ' · ' + dayName + ' ' + S.display(before) + ' → ' + S.display(after));
   }
 
-  // Live preview while typing.
-  ['number-input', 'entry-date'].forEach(id => $(id).addEventListener('input', () => {
+  $('entry-date').addEventListener('input', () => {
     $('form-error').textContent = '';
     updatePreview();
-  }));
+  });
 
   // Save button
   form.addEventListener('submit', async e => {
@@ -487,24 +678,17 @@
   $('cancel-btn').addEventListener('click', closeSheet);
   $('sheet-backdrop').addEventListener('click', closeSheet);
 
-  /* ================= STREAK FLAME ================= */
-
-  // "🔥 4-day streak". If today hasn't hit 100% yet, it nudges you to
-  // keep the streak alive instead.
-  function renderStreak(byDate, today, isToday) {
-    const pill = $('streak-pill');
-    const streak = isToday ? S.currentStreak(byDate, today) : 0;
-    pill.hidden = streak === 0;
-    if (!streak) return;
+  /* ================= STREAK =================
+     Days in a row at 100%+. If today hasn't hit 100 yet, a note
+     nudges you to keep it alive.                                     */
+  function renderStreak(byDate, today) {
+    const streak = S.currentStreak(byDate, today);
     const todayDone = S.isStreakDay(S.scoreOn(byDate, today));
-    pill.classList.toggle('hot', todayDone);
-    pill.innerHTML = GrindIcons.named('flame');
-    pill.append(streak + '-day streak');
-    if (!todayDone) {
-      const small = document.createElement('small');
-      small.textContent = 'hit 100 today to keep it';
-      pill.appendChild(small);
-    }
+    $('streak-num').textContent = streak;
+    $('streak-unit').textContent = streak === 1 ? 'day' : 'days';
+    $('streak-tile').classList.toggle('hot', todayDone && streak > 0);
+    $('streak-note').textContent = !streak ? 'Hit 100 to start one'
+      : todayDone ? 'Today counts' : 'Hit 100 today to keep it';
   }
 
   /* ================= MONDAY RECAP ================= */
@@ -554,7 +738,7 @@
     if (best && best.score > 0) line('Best day:', D.fromKey(best.date).toLocaleDateString(undefined, { weekday: 'long' }) + ', ' + S.display(best.score) + '%');
     if (prev) {
       const diff = S.display(week.score) - S.display(prev.score);
-      line('Vs. the week before:', (diff >= 0 ? '▲ ' : '▼ ') + Math.abs(diff) + ' points');
+      line('Vs. the week before:', (diff >= 0 ? '▲ ' : '▼ ') + Math.abs(diff) + (Math.abs(diff) === 1 ? ' point' : ' points'));
     }
     if (badgesThatWeek.length) line('Badges earned:', badgesThatWeek.map(b => b.name).join(', '));
     card.append(close, h, big, lines);
@@ -577,14 +761,15 @@
       b.className = 'win' + (doneTypes.has(a.id) ? ' done' : '');
       b.style.setProperty('--act', a.color || 'var(--accent)');
       b.setAttribute('aria-pressed', doneTypes.has(a.id));
-      b.innerHTML = GrindIcons.forActivity(doneTypes.has(a.id) ? { icon: 'check' } : a);
+      b.innerHTML = GrindIcons.forActivity(a);
       const label = document.createElement('span');
       label.className = 'win-label';
       label.textContent = a.label;
-      const pts = document.createElement('span');
-      pts.className = 'win-pts';
-      pts.textContent = '+' + GrindApp.formatPoints(S.rateFor(a)) + '%';
-      b.append(label, pts);
+      const circle = document.createElement('span');
+      circle.className = 'win-circle';
+      circle.innerHTML = b.innerHTML;
+      b.innerHTML = '';
+      b.append(circle, label);
       b.addEventListener('click', () => toggleWin(a.id, key));
       grid.appendChild(b);
     });
@@ -629,7 +814,8 @@
     wrap.classList.remove('celebrate');
     void wrap.offsetWidth; // restart the animation if it's already played
     wrap.classList.add('celebrate');
-    const colors = ['#1fb6ff', '#b5f4ff', '#ffffff', '#3ee08a', '#ffd23f'];
+    const css = getComputedStyle(document.documentElement);
+    const colors = ['--c-standout', '--accent-hot', '--c-green', '--c-orange', '--accent'].map(v => css.getPropertyValue(v).trim() || '#1fb6ff');
     for (let i = 0; i < 36; i++) {
       const spark = document.createElement('span');
       spark.className = 'spark';
@@ -660,6 +846,7 @@
   window.GrindToday = {
     openDay(key) { viewKey = key === D.todayKey() ? null : key; GrindApp.showView('today'); },
     openEntry: openSheet,
+    entryRow,  // the Calendar's day panel uses the same timeline rows
     snapshot,  // used by the Timer tab to celebrate after Stop
     cheer,
   };

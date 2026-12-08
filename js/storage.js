@@ -11,7 +11,7 @@
        version: 1,                 // lets future versions upgrade old data
        entries: [ ...every activity you've logged... ],
        lastBackup: '2026-12-07T...' or null,
-       settings: { difficulty, customPoints, customActivities, hidden, shown, smallWinsCap }
+       settings: { difficulty, customPoints, customActivities, hidden, shown, smallWinsCap, theme }
      }
    Each entry also saves `rate`: what one hour/mile/lift/page was worth
    when you logged it, so changing difficulty never rewrites the past.
@@ -31,7 +31,7 @@ const GrindStorage = (function () {
   }
 
   function emptySettings() {
-    return { difficulty: GRIND_CONFIG.defaultDifficulty, customPoints: {}, customActivities: [], hidden: [], shown: [], smallWinsCap: null };
+    return { difficulty: GRIND_CONFIG.defaultDifficulty, customPoints: {}, customActivities: [], hidden: [], shown: [], smallWinsCap: null, theme: GRIND_CONFIG.defaultTheme };
   }
 
   // Keeps only settings that make sense (a broken backup can't break the app).
@@ -51,6 +51,7 @@ const GrindStorage = (function () {
     if (Array.isArray(raw.hidden)) clean.hidden = raw.hidden.filter(x => typeof x === 'string');
     if (Array.isArray(raw.shown)) clean.shown = raw.shown.filter(x => typeof x === 'string');
     if (typeof raw.smallWinsCap === 'number' && raw.smallWinsCap >= 0) clean.smallWinsCap = raw.smallWinsCap;
+    if (GRIND_CONFIG.themes.some(t => t.id === raw.theme)) clean.theme = raw.theme;
     return clean;
   }
 

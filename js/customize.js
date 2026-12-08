@@ -260,9 +260,34 @@
     GrindApp.toast(name + ' added' + (aaUnit === 'check' ? ' to Small wins on Today' : ''));
   });
 
+  /* ================= COLORS ================= */
+
+  // Three color themes (listed in config.js, colors in styles.css).
+  function renderThemes() {
+    const current = GrindStorage.settings().theme;
+    const box = $('theme-picks');
+    box.innerHTML = '';
+    GRIND_CONFIG.themes.forEach(t => {
+      const b = el('button', 'theme-pick' + (t.id === current ? ' selected' : ''));
+      b.type = 'button';
+      b.setAttribute('aria-pressed', t.id === current);
+      const sw = el('span', 'theme-swatch');
+      sw.style.background = t.bg;
+      t.swatch.forEach(c => { const dot = el('i'); dot.style.background = c; sw.appendChild(dot); });
+      b.append(sw, el('span', 'theme-name', t.label));
+      b.addEventListener('click', () => {
+        GrindStorage.updateSettings({ theme: t.id });
+        GrindApp.applyTheme();
+        renderThemes();
+      });
+      box.appendChild(b);
+    });
+  }
+
   /* ---------------- Start ---------------- */
 
   function renderAll() {
+    renderThemes();
     renderDifficulty();
     renderActivities();
   }

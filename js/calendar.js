@@ -49,6 +49,13 @@
     $('month-label').textContent = month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
     $('next-month').disabled = monthKey >= firstOfMonth(today); // nothing to see in future months
 
+    // Under the month name: average of the days you logged, and the best day.
+    const nextKey = shiftMonth(monthKey, 1);
+    const logged = Object.keys(byDate).filter(k => k >= monthKey && k < nextKey && k <= today).map(k => S.scoreOn(byDate, k));
+    $('month-sub').textContent = logged.length
+      ? 'Average ' + S.display(logged.reduce((a, b) => a + b, 0) / logged.length) + ' · Best day ' + S.display(Math.max(...logged))
+      : 'Nothing logged this month yet';
+
     const grid = $('cal-grid');
     grid.innerHTML = '';
 
@@ -59,6 +66,9 @@
       for (const key of D.weekDays(monday)) grid.appendChild(dayCell(key, byDate, today, first));
       grid.appendChild(weekCell(byDate, monday, today));
     }
+    // Keep the day panel showing the right thing after changes.
+    if (openKey && openKey >= monthKey && openKey < nextMonth) { const k = openKey; openKey = null; openDay(k, true); }
+    else closeDay();
   }
 
   // One day square.
@@ -66,6 +76,7 @@
     const cell = document.createElement('button');
     cell.type = 'button';
     cell.className = 'cal-day';
+    cell.dataset.key = key;
     const num = document.createElement('span');
     num.className = 'num';
     num.textContent = Number(key.slice(8)); // '07' -> 7
@@ -148,73 +159,56 @@
     return div;
   }
 
-  /* ================= DAY DETAIL SHEET ================= */
+  /* ================= DAY PANEL =================
+     Tapping a day shows its log as a timeline in a tile under the
+     calendar. Tap the same day again to close it.                    */
 
   let openKey = null;
 
-  function openDay(key) {
+  function openDay(key, quiet) {
+    if (openKey === key && !$('day-panel').hidden) return closeDay();
     openKey = key;
     const entries = (S.groupByDate(GrindStorage.entries())[key] || [])
       .slice().sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
     const score = S.dayScore(entries);
 
-    $('ds-title').textContent = D.fromKey(key).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
-    $('ds-score').textContent = S.display(score) + '%';
-    $('ds-score').classList.toggle('over', S.display(score) > GRIND_CONFIG.dailyThreshold);
+    $('ds-title').textContent = D.fromKey(key).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+    $('ds-score').textContent = S.display(score);
+    $('ds-score').className = 'ds-score ' + S.colorFor(score);
     const parts = S.breakdown(entries).map(c => c.label + ' ' + GrindApp.formatPoints(c.points));
-    $('ds-breakdown').textContent = entries.length
-      ? GrindApp.formatPoints(S.rawPoints(entries)) + ' raw' + (parts.length ? ' · ' + parts.join(' · ') : '')
-      : '';
+    $('ds-breakdown').textContent = parts.join(' · ');
 
     const list = $('ds-list');
     list.innerHTML = '';
     for (const entry of entries) {
-      const activity = S.getActivity(entry.type);
-      const li = document.createElement('li');
-      const row = document.createElement('button');
-      row.type = 'button';
-      row.className = 'entry';
-      const main = document.createElement('div');
-      main.className = 'entry-main';
-      const t = document.createElement('div');
-      t.className = 'entry-type';
-      t.textContent = activity ? activity.label : entry.type;
-      const m = document.createElement('div');
-      m.className = 'entry-meta';
-      m.textContent = [GrindApp.formatAmount(entry), entry.note].filter(Boolean).join(' · ');
-      main.append(t, m);
-      const p = document.createElement('div');
-      p.className = 'entry-points';
-      p.textContent = '+' + GrindApp.formatPoints(S.entryPoints(entry));
-      row.append(GrindIcons.badge(activity), main, p);
       // Tapping an activity jumps straight to editing it.
-      row.addEventListener('click', () => {
-        closeDay();
+      list.appendChild(GrindToday.entryRow(entry, () => {
         GrindToday.openDay(key);
         GrindToday.openEntry(entry);
-      });
-      li.appendChild(row);
-      list.appendChild(li);
+      }));
     }
     $('ds-empty').hidden = entries.length > 0;
     $('ds-edit').textContent = entries.length ? 'Edit this day' : 'Log something for this day';
 
-    $('day-sheet').hidden = false;
-    $('day-backdrop').hidden = false;
+    document.querySelectorAll('.cal-day.selected').forEach(c => c.classList.remove('selected'));
+    const cell = document.querySelector('.cal-day[data-key="' + key + '"]');
+    if (cell) cell.classList.add('selected');
+    $('day-panel').hidden = false;
+    if (!quiet) $('day-panel').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
   }
 
   function closeDay() {
-    $('day-sheet').hidden = true;
-    $('day-backdrop').hidden = true;
+    openKey = null;
+    $('day-panel').hidden = true;
+    document.querySelectorAll('.cal-day.selected').forEach(c => c.classList.remove('selected'));
   }
 
   // "Edit this day" opens the day on the Today tab, where everything can be changed.
   $('ds-edit').addEventListener('click', () => {
+    const key = openKey;
     closeDay();
-    GrindToday.openDay(openKey);
+    GrindToday.openDay(key);
   });
-  $('ds-close').addEventListener('click', closeDay);
-  $('day-backdrop').addEventListener('click', closeDay);
 
   /* ================= MONTH NAVIGATION ================= */
 
@@ -222,6 +216,7 @@
     const next = shiftMonth(monthKey, n);
     if (next > firstOfMonth(D.todayKey())) return;
     monthKey = next;
+    closeDay();
     render();
   }
   $('prev-month').addEventListener('click', () => goMonth(-1));

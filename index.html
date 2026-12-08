@@ -11,7 +11,15 @@
   <!-- viewport-fit=cover lets the app draw edge to edge on iPhones with a notch.
        css/styles.css then adds padding so nothing hides under the notch or home bar. -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0a0b0d">
+  <meta name="theme-color" content="#eef2f5">
+  <!-- Apply your color theme before anything draws, so there's no flash of the wrong colors. -->
+  <script>
+    try {
+      var saved = JSON.parse(localStorage.getItem('grindscore.v1') || '{}');
+      var theme = saved.settings && saved.settings.theme;
+      if (theme === 'volt' || theme === 'forest' || theme === 'arctic') document.documentElement.dataset.theme = theme;
+    } catch (e) {}
+  </script>
   <title>Grind Score</title>
 
   <!-- Makes this an installable app (a "Progressive Web App") -->
@@ -39,45 +47,16 @@
     <!-- ===================== TODAY TAB ===================== -->
     <section id="view-today" class="view">
 
-      <!-- Day switcher: arrows (or swipe) to look at earlier days -->
-      <header class="day-nav">
-        <button class="icon-btn" id="prev-day" aria-label="Previous day">
-          <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
-        </button>
-        <div class="day-title">
-          <div id="day-label">Today</div>
+      <!-- Title: "Today", "Yesterday" or the date -->
+      <header class="screen-head">
+        <div>
+          <h1 id="day-label">Today</h1>
           <div id="day-sub" class="muted"></div>
         </div>
-        <button class="icon-btn" id="next-day" aria-label="Next day">
-          <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
-        </button>
       </header>
 
-      <!-- The score ring. Two arcs on top of a gray track:
-           lap 1 fills 0–100%, lap 2 (brighter) fills 100–200%. -->
-      <div class="ring-wrap">
-        <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
-          <!-- Watch-style tick marks inside the ring (built in today.js).
-               Ticks up to your score light up in the ring's color. -->
-          <g id="ring-ticks"></g>
-          <circle class="ring-track" cx="100" cy="100" r="86"/>
-          <circle class="ring-lap1" id="ring-lap1" cx="100" cy="100" r="86"/>
-          <circle class="ring-lap2" id="ring-lap2" cx="100" cy="100" r="86"/>
-          <!-- Glowing dot that rides the tip of the ring -->
-          <g id="ring-tip" class="ring-tip"><circle cx="186" cy="100" r="4.2"/></g>
-        </svg>
-        <div class="ring-center">
-          <div class="ring-score"><span id="score-num">0</span><span class="pct">%</span></div>
-          <div class="ring-caption" id="score-caption">Grind</div>
-        </div>
-      </div>
-
-      <div class="score-details">
-        <!-- Streak flame: "4-day streak" (hidden when there's no streak) -->
-        <div id="streak-pill" class="streak-pill" hidden></div>
-        <div id="raw-points" class="raw"></div>
-        <div id="breakdown" class="breakdown muted"></div>
-      </div>
+      <!-- Date strip: the last 7 days. Tap one to look at it (or swipe sideways). -->
+      <nav class="date-strip" id="date-strip" aria-label="Pick a day"></nav>
 
       <!-- Monday recap: last week's results, shown Mon–Wed until dismissed -->
       <div class="recap-card" id="recap-card" hidden></div>
@@ -95,40 +74,92 @@
         <button type="button" class="text-btn" id="install-tip-close" aria-label="Dismiss">✕</button>
       </div>
 
-      <div class="action-row">
-        <button class="primary-btn" id="log-btn">Log an activity</button>
+      <!-- The tiles ("bento" grid: two columns, some tiles span both) -->
+      <div class="bento">
+
+        <!-- The score dial: a half circle from 0 to 100. Past 100 a
+             bright second lap fills over it. Built in today.js. -->
+        <div class="tile w2 gauge ring-wrap" id="gauge">
+          <div class="tile-label">Grind score</div>
+          <button type="button" class="log-pill" id="log-btn"><span aria-hidden="true">+</span> Log</button>
+          <svg class="dial" viewBox="0 0 300 166" aria-hidden="true">
+            <path class="dial-track" d="M 30 150 A 120 120 0 0 1 270 150"/>
+            <g id="ring-ticks"></g>
+            <path class="dial-lap1" id="ring-lap1" d="M 30 150 A 120 120 0 0 1 270 150"/>
+            <path class="dial-lap2" id="ring-lap2" d="M 30 150 A 120 120 0 0 1 270 150"/>
+          </svg>
+          <div class="gauge-center">
+            <div class="ring-score"><span id="score-num">0</span></div>
+            <div class="ring-caption" id="score-caption"></div>
+          </div>
+          <div class="gauge-ends"><span>0</span><span>100</span></div>
+        </div>
+
+        <!-- Streak: days in a row at 100%+ -->
+        <div class="tile streak-tile" id="streak-tile">
+          <div class="tile-label">Streak at 100%+</div>
+          <div class="tile-num"><span id="streak-num">0</span><small id="streak-unit">days</small></div>
+          <div class="tile-note" id="streak-note"></div>
+          <svg class="flame-bg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c4.4 0 7-2.9 7-6.6 0-3.8-2.6-6.2-4.3-8.9-.5 2-1.6 3.2-2.9 3.7.3-3.2-1.1-6.2-3.8-8.2.3 3.7-4 6.3-4 11.3C4 19.1 7.6 22 12 22z"/></svg>
+        </div>
+
+        <!-- This week: live week score + a bar for each day -->
+        <div class="tile week-tile" id="week-tile">
+          <div class="tile-label">This week</div>
+          <div class="tile-num"><span id="week-num">–</span><small id="week-unit"></small></div>
+          <div class="week-bars" id="week-bars"></div>
+        </div>
+
+        <!-- Small wins: one-tap habits (built by today.js from config + Settings) -->
+        <section class="tile w2 wins" id="wins" hidden>
+          <div class="tile-label">Small wins · tap to check</div>
+          <div class="wins-grid" id="wins-grid"></div>
+        </section>
+
+        <!-- Where the points came from: one bar split by category -->
+        <div class="tile w2 split-tile" id="split-tile">
+          <div class="tile-row"><div class="tile-label">Where the points came from</div><div class="tile-label" id="raw-points"></div></div>
+          <div class="split-bar" id="split-bar"></div>
+          <div class="split-legend" id="breakdown"></div>
+        </div>
+
+        <!-- The day's log, as a timeline -->
+        <div class="tile w2 log-tile">
+          <div class="tile-row"><h2 class="tile-label" id="list-title">Today's log</h2><div class="tile-label" id="list-count"></div></div>
+          <ul id="entry-list" class="entry-list timeline"></ul>
+          <p id="entry-empty" class="empty-note muted">Nothing logged yet. Tap “+ Log” to start.</p>
+        </div>
       </div>
-
-      <!-- Small wins: one-tap habits (built by today.js from config + Settings) -->
-      <section class="wins" id="wins" hidden>
-        <h2 class="list-title">Small wins</h2>
-        <div class="wins-grid" id="wins-grid"></div>
-      </section>
-
-      <h2 class="list-title" id="list-title">Today's activities</h2>
-      <ul id="entry-list" class="entry-list"></ul>
-      <p id="entry-empty" class="empty-note muted">Nothing logged yet. Tap “Log an activity” to start.</p>
     </section>
 
     <!-- ===================== TIMER TAB ===================== -->
     <section id="view-timer" class="view" hidden>
-      <header class="page-head"><h1>Timer</h1></header>
+      <header class="screen-head">
+        <div><h1>Timer</h1><div class="muted">Time it, then log it in one tap</div></div>
+      </header>
 
-      <!-- Pick what you're timing (built from config timerActivities) -->
-      <div class="timer-picker" id="timer-types"></div>
+      <div class="bento">
+        <!-- Pick what you're timing (built from config timerActivities) -->
+        <div class="tile w2">
+          <div class="tile-label">What are you timing?</div>
+          <div class="timer-picker" id="timer-types"></div>
+        </div>
 
-      <!-- Big clock ring: one full lap = one hour -->
-      <div class="tring-wrap" id="tring-wrap">
-        <svg class="tring" viewBox="0 0 200 200" aria-hidden="true">
-          <circle class="tring-track" cx="100" cy="100" r="86"/>
-          <circle class="tring-fill" id="tring-fill" cx="100" cy="100" r="86"/>
-        </svg>
-        <div class="tring-center">
-          <div class="tring-time" id="tring-time">0:00</div>
-          <div class="tring-caption" id="tring-caption">Ready</div>
+        <!-- Big clock ring: one full lap = one hour -->
+        <div class="tile w2 timer-tile">
+          <div class="tring-wrap" id="tring-wrap">
+            <svg class="tring" viewBox="0 0 200 200" aria-hidden="true">
+              <circle class="tring-track" cx="100" cy="100" r="86"/>
+              <circle class="tring-fill" id="tring-fill" cx="100" cy="100" r="86"/>
+            </svg>
+            <div class="tring-center">
+              <div class="tring-time" id="tring-time">0:00</div>
+              <div class="tring-caption" id="tring-caption">Ready</div>
+            </div>
+          </div>
+          <p class="timer-status muted" id="timer-status"></p>
         </div>
       </div>
-      <p class="timer-status muted" id="timer-status"></p>
 
       <button type="button" class="primary-btn" id="timer-start">Start</button>
       <div class="timer-actions" id="timer-actions" hidden>
@@ -140,14 +171,19 @@
 
     <!-- ===================== CALENDAR TAB (Stage 3) ===================== -->
     <section id="view-calendar" class="view" hidden>
-      <header class="day-nav">
-        <button class="icon-btn" id="prev-month" aria-label="Previous month">
-          <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
-        </button>
-        <div class="day-title"><div id="month-label"></div></div>
-        <button class="icon-btn" id="next-month" aria-label="Next month">
-          <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
-        </button>
+      <header class="screen-head">
+        <div>
+          <h1 id="month-label"></h1>
+          <div id="month-sub" class="muted"></div>
+        </div>
+        <div class="month-arrows">
+          <button class="icon-btn" id="prev-month" aria-label="Previous month">
+            <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <button class="icon-btn" id="next-month" aria-label="Next month">
+            <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
       </header>
 
       <!-- Month grid: 7 day columns (Mon–Sun) + 1 column for the week's score.
@@ -156,13 +192,27 @@
       <div class="cal-grid" id="cal-grid"></div>
 
       <div class="cal-legend" id="cal-legend"></div>
-      <p class="cal-note muted">Week score = average of your best 6 days. Outlined “live” = week still in progress.</p>
+      <p class="cal-note muted">Week score = average of your best 6 days. Dashed “live” = week still in progress.</p>
+
+      <!-- Tap a day: its log shows up here, as a timeline -->
+      <div class="tile day-panel" id="day-panel" hidden>
+        <div class="day-panel-head">
+          <div>
+            <h2 id="ds-title"></h2>
+            <div id="ds-breakdown" class="muted"></div>
+          </div>
+          <div class="ds-score" id="ds-score"></div>
+        </div>
+        <ul id="ds-list" class="entry-list timeline"></ul>
+        <p id="ds-empty" class="empty-note muted">Nothing logged this day.</p>
+        <button type="button" class="secondary-btn" id="ds-edit">Edit this day</button>
+      </div>
     </section>
 
     <!-- ===================== STATS TAB (Stage 4) ===================== -->
     <section id="view-stats" class="view" hidden>
-      <header class="page-head">
-        <h1>Stats</h1>
+      <header class="screen-head">
+        <div><h1>Stats</h1><div class="muted">All your numbers in one place</div></div>
       </header>
       <!-- Everything below is built by js/stats.js -->
       <div id="stats-body"></div>
@@ -170,7 +220,9 @@
 
     <!-- ===================== BADGES TAB ===================== -->
     <section id="view-badges" class="view" hidden>
-      <header class="page-head"><h1>Badges</h1></header>
+      <header class="screen-head">
+        <div><h1>Badges</h1><div class="muted" id="badges-sub">Earn them by grinding</div></div>
+      </header>
       <!-- Built by js/badges.js -->
       <div id="badges-body"></div>
     </section>
@@ -211,23 +263,16 @@
     <div class="field-label">Activity</div>
     <div class="type-grid" id="type-grid"><!-- buttons built from config.js --></div>
 
-    <!-- Amount: which block shows depends on the activity's unit -->
-    <div id="amount-time" class="amount-block" hidden>
-      <div class="field-label">Time</div>
-      <div class="chip-row" id="time-chips"><!-- quick buttons built from config.js --></div>
+    <!-- Amount: quick buttons + a Custom button that opens scroll wheels
+         (like the iPhone alarm clock). Used for time, miles and counts like
+         pages; today.js sets the buttons and wheels for each activity. -->
+    <div id="amount-pick" class="amount-block" hidden>
+      <div class="field-label" id="pick-label">Time</div>
+      <div class="chip-row" id="pick-chips"></div>
       <button type="button" class="custom-btn" id="custom-btn">Custom time</button>
-      <!-- Alarm-clock style wheels: scroll hours and minutes, the middle row is picked -->
-      <div class="wheels" id="custom-time" hidden>
+      <div class="wheels" id="custom-wheels" hidden>
         <div class="wheel-band" aria-hidden="true"></div>
-        <div class="wheel-col"><div class="wheel" id="wheel-hours" tabindex="0" aria-label="Hours"></div><span>hr</span></div>
-        <div class="wheel-col"><div class="wheel" id="wheel-mins" tabindex="0" aria-label="Minutes"></div><span>min</span></div>
       </div>
-    </div>
-
-    <!-- One number box, used for miles (Run) and counts like pages (Reading) -->
-    <div id="amount-number" class="amount-block" hidden>
-      <div class="field-label" id="number-label">Distance</div>
-      <label class="inline-input"><input type="text" inputmode="decimal" id="number-input" placeholder="0" autocomplete="off"><span id="number-unit">miles</span></label>
     </div>
 
     <div id="amount-session" class="amount-block muted" hidden>One tap. No amount needed.</div>
@@ -249,28 +294,16 @@
     </div>
   </form>
 
-  <!-- ===================== DAY DETAIL SHEET (from Calendar) ===================== -->
-  <div class="backdrop" id="day-backdrop" hidden></div>
-  <div class="sheet" id="day-sheet" hidden>
-    <div class="sheet-handle"></div>
-    <div class="day-sheet-head">
-      <div>
-        <h2 id="ds-title"></h2>
-        <div id="ds-breakdown" class="muted"></div>
-      </div>
-      <div class="ds-score" id="ds-score"></div>
-    </div>
-    <ul id="ds-list" class="entry-list"></ul>
-    <p id="ds-empty" class="empty-note muted">Nothing logged this day.</p>
-    <button type="button" class="primary-btn" id="ds-edit">Edit this day</button>
-    <div class="sheet-actions"><button type="button" class="text-btn" id="ds-close">Close</button></div>
-  </div>
-
   <!-- ===================== SETTINGS SHEET (gear, top-right of every tab) ===================== -->
   <div class="backdrop" id="settings-backdrop" hidden></div>
   <div class="sheet" id="settings-sheet" hidden>
     <div class="sheet-handle"></div>
     <h2>Settings</h2>
+
+    <div class="settings-card">
+      <div class="settings-title">Colors</div>
+      <div class="theme-picks" id="theme-picks"><!-- built by js/customize.js --></div>
+    </div>
 
     <!-- Difficulty + activities (built by js/customize.js) -->
     <div class="settings-card">
