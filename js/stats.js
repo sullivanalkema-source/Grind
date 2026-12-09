@@ -176,19 +176,25 @@
     const track = document.createElementNS(svgNS, 'circle');
     track.setAttribute('class', 'pie-track');
     svg.appendChild(track);
-    // One slice per activity in config.js (empty ones are just 0 long).
+    track.setAttribute('cx', 21); track.setAttribute('cy', 21); track.setAttribute('r', PIE_R);
+    // One slice (circle) per activity, made the first time that activity
+    // has points. This covers BOTH the built-in activities in config.js
+    // AND the ones you added yourself in Settings. (Bug fix 2026-12-09:
+    // slices used to be made only for config.js activities, so logging a
+    // custom activity crashed this chart and left the key empty.)
     const slices = {};
-    GRIND_CONFIG.activities.forEach(a => {
-      const s = document.createElementNS(svgNS, 'circle');
-      s.setAttribute('class', 'pie-slice');
-      s.style.stroke = 'var(--accent)';
-      s.style.strokeDasharray = '0 100';
-      slices[a.id] = s;
-      svg.appendChild(s);
-    });
-    [track, ...Object.values(slices)].forEach(circle => {
-      circle.setAttribute('cx', 21); circle.setAttribute('cy', 21); circle.setAttribute('r', PIE_R);
-    });
+    function sliceFor(id) {
+      if (!slices[id]) {
+        const s = document.createElementNS(svgNS, 'circle');
+        s.setAttribute('class', 'pie-slice');
+        s.setAttribute('cx', 21); s.setAttribute('cy', 21); s.setAttribute('r', PIE_R);
+        s.style.stroke = 'var(--accent)';
+        s.style.strokeDasharray = '0 100';
+        slices[id] = s;
+        svg.appendChild(s);
+      }
+      return slices[id];
+    }
     const center = el('div', 'pie-center');
     wrap.append(svg, center);
     const legend = el('ul', 'pie-legend');
@@ -209,20 +215,20 @@
       // between slices keeps the colors crisp.
       const gap = rows.length > 1 ? 0.6 : 0;
       let start = 0;
-      GRIND_CONFIG.activities.forEach(a => { slices[a.id].dataset.on = ''; });
+      Object.values(slices).forEach(s => { s.dataset.on = ''; });
       rows.forEach(r => {
         const len = r.share * 100;
-        const s = slices[r.id];
+        const s = sliceFor(r.id);
         s.style.strokeDasharray = Math.max(len - gap, 0) + ' ' + (100 - Math.max(len - gap, 0));
         s.style.strokeDashoffset = -start;
         s.dataset.on = '1';
         s.style.stroke = shade(rows.indexOf(r));
         start += len;
       });
-      GRIND_CONFIG.activities.forEach(a => {
-        if (!slices[a.id].dataset.on) {
-          slices[a.id].style.strokeDasharray = '0 100';
-          slices[a.id].style.strokeDashoffset = -start; // collapse at the end
+      Object.values(slices).forEach(s => {
+        if (!s.dataset.on) {
+          s.style.strokeDasharray = '0 100';
+          s.style.strokeDashoffset = -start; // collapse at the end
         }
       });
 
