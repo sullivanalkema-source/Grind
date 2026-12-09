@@ -375,6 +375,17 @@
     equal(S.pointsByActivity([]).length, 0);
   });
 
+  test('Points by activity: small wins still score, but stay off the chart', () => {
+    const entries = [
+      { id: 'w1', date: '2026-12-01', type: 'study', amount: 60 },
+      { id: 'w2', date: '2026-12-01', type: 'bed', amount: 1 },
+    ];
+    close(S.rawPoints(entries), 20 + config.activities.find(a => a.id === 'bed').points); // still counts
+    const rows = S.pointsByActivity(entries);
+    equal(rows.map(r => r.id).join(','), 'study');
+    close(rows[0].share, 1);
+  });
+
   /* ================= BADGES ================= */
 
   test('Badges: nothing logged = nothing earned', () => {

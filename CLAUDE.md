@@ -57,7 +57,7 @@ A personal productivity tracker (like Whoop's strain score, but for productivity
 
 ## Planned after Stage 6
 - Difficulty (Settings): Easy x1.5 / Normal / Hard x0.75 / Beast x0.5 / Custom (typed per activity). Each entry saves `rate` at log time, so changes never rewrite past days; entries without rate use config points.
-- Small wins on by default: Make bed, Clean room, Up before 7 AM. Others have defaultOff (settings.shown turns them on). Small wins: unit 'check', category 'life', one tap on Today, all capped at smallWinsCap (10%, editable). Not scaled by difficulty.
+- Small wins on by default: Make bed, Clean room, Up before 7 AM. Others have defaultOff (settings.shown turns them on). Small wins: unit 'check', category 'life', one tap on Today, all capped at smallWinsCap (10%, editable). Not scaled by difficulty. Small wins count toward the score but are left OUT of the Stats "Points by activity" donut (Sully 2026-12-09). On Today, the Small wins tile sits directly below Today's log.
 - Add your own (Settings): saved in data.settings.customActivities (id c_xxx); removing archives it so history keeps points. Hidden activities leave the log form/Timer but still score.
 - Log form: 4 quick times (30m, 1h, 1h30, 2h), a big Custom button that opens alarm-clock wheels (hours 0–12, minutes 0–59); note is a small "+ Add a note" link. Sully declined rest day, focus mode, plan tomorrow (2026-12-07).
 - Settings gear sits top-right on every tab (#settings-btn, .corner-gear in #app); headers leave 56px for it.

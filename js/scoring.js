@@ -355,12 +355,15 @@ const GrindScoring = (function () {
   // with each one's share of the total. Shares always add to 100%.
   // Returns [{ id, label, color, points, amount, share }] biggest first,
   // skipping activities with 0 points.
+  // Small wins are left out (Sully, 2026-12-09): they still count toward
+  // your score, but they're tiny and would clutter the chart, so the
+  // chart only shows the main activities.
   function pointsByActivity(entries, fromKey = '0000-00-00', toKey = '9999-99-99') {
     const inRange = entries.filter(e => e.date >= fromKey && e.date <= toKey);
     // Points per entry with each day's small-wins cap applied.
     const pts = new Map();
     Object.values(groupByDate(inRange)).forEach(day => cappedPoints(day).forEach(x => pts.set(x.entry, x.points)));
-    const rows = allActivities().map(a => ({
+    const rows = allActivities().filter(a => a.unit !== 'check').map(a => ({
       id: a.id,
       label: a.label,
       color: a.color || '#888',
