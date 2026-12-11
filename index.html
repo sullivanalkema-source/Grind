@@ -282,8 +282,26 @@
     <label class="field-label" for="entry-date">Date</label>
     <input type="date" id="entry-date">
 
-    <!-- Note: small and tucked away until you want it -->
-    <button type="button" class="text-btn note-toggle" id="note-toggle">+ Add a note</button>
+    <!-- Project + note: two small links, tucked away until you want them.
+         Tapping "+ Project" opens a little box right here (not a new screen). -->
+    <div class="form-links">
+      <button type="button" class="text-btn note-toggle" id="project-toggle">+ Project</button>
+      <button type="button" class="text-btn note-toggle" id="note-toggle">+ Add a note</button>
+    </div>
+
+    <div class="project-box" id="project-box" hidden>
+      <div class="project-head">
+        <span class="field-label">Project <span class="optional">optional</span></span>
+        <button type="button" class="text-btn project-close" id="project-close">None</button>
+      </div>
+      <!-- One chip per project (built by today.js), plus "+ New" -->
+      <div class="project-chips" id="project-chips"></div>
+      <div class="project-new" id="project-new" hidden>
+        <input type="text" id="project-name" maxlength="30" placeholder="e.g. Science fair" autocomplete="off" enterkeyhint="done">
+        <button type="button" class="secondary-btn" id="project-add">Add</button>
+      </div>
+    </div>
+
     <input type="text" id="note" maxlength="80" placeholder="Note, e.g. Chem chapter 7" autocomplete="off" hidden>
 
     <div class="preview" id="preview"></div>
@@ -341,6 +359,13 @@
         <button type="submit" class="primary-btn">Add activity</button>
         <button type="button" class="text-btn" id="aa-cancel">Cancel</button>
       </form>
+    </div>
+
+    <!-- Projects: rename or archive (built by js/customize.js) -->
+    <div class="settings-card">
+      <div class="settings-title">Projects</div>
+      <div class="proj-list" id="proj-list"></div>
+      <p class="settings-note muted">Add projects while logging. Archiving hides one from the picker; its history stays on Stats.</p>
     </div>
 
     <div class="settings-card">

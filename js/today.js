@@ -93,7 +93,9 @@
     type.textContent = activity ? activity.label : entry.type + ' (unknown type)';
     const meta = document.createElement('div');
     meta.className = 'entry-meta';
-    meta.textContent = [GrindApp.formatAmount(entry), entry.note].filter(Boolean).join(' · ');
+    // Amount · project · note, e.g. "1 hr 30 · Science fair · Chem chapter 7"
+    const project = entry.project && GrindStorage.projects().find(p => p.id === entry.project);
+    meta.textContent = [GrindApp.formatAmount(entry), project && project.name, entry.note].filter(Boolean).join(' · ');
     main.append(type, meta);
 
     const pts = document.createElement('div');
@@ -547,6 +549,78 @@
   }
   $('note-toggle').addEventListener('click', () => { showNote(true); $('note').focus(); });
 
+  /* ---------------- Picking a project (optional) ----------------
+     "+ Project" opens a small box inside the same sheet: one chip per
+     project, plus "+ New" to make one on the spot. Tap a chip to pick
+     it, tap it again (or "None") to clear it. The log still counts for
+     its activity exactly as before; the project is just a label.     */
+  let pickedProject = null; // a project id, or null for "no project"
+
+  // Your projects, most recently used first (then oldest-made first).
+  // Archived ones are hidden, unless it's the one this log already has.
+  function projectChoices() {
+    const lastUsed = {};
+    GrindStorage.entries().forEach(e => {
+      if (e.project && (!lastUsed[e.project] || e.date > lastUsed[e.project])) lastUsed[e.project] = e.date;
+    });
+    return GrindStorage.projects()
+      .filter(p => !p.archived || p.id === pickedProject)
+      .map((p, i) => ({ p, i }))
+      .sort((a, b) => (lastUsed[b.p.id] || '').localeCompare(lastUsed[a.p.id] || '') || a.i - b.i)
+      .map(x => x.p);
+  }
+
+  function renderProjects() {
+    const box = $('project-chips');
+    box.innerHTML = '';
+    projectChoices().forEach(p => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'project-chip' + (p.id === pickedProject ? ' selected' : '');
+      b.textContent = p.name; // textContent, so a project name can't break the page
+      b.setAttribute('aria-pressed', p.id === pickedProject);
+      b.addEventListener('click', () => {
+        pickedProject = pickedProject === p.id ? null : p.id; // tap again to clear
+        renderProjects();
+      });
+      box.appendChild(b);
+    });
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'project-chip new';
+    add.textContent = '+ New';
+    add.addEventListener('click', () => { $('project-new').hidden = false; $('project-name').focus(); });
+    box.appendChild(add);
+    $('project-close').hidden = !pickedProject;
+  }
+
+  function showProjects(show) {
+    $('project-box').hidden = !show;
+    $('project-toggle').hidden = show;
+    if (show) renderProjects();
+  }
+  $('project-toggle').addEventListener('click', () => {
+    showProjects(true);
+    // No projects yet? Jump straight to typing the first one.
+    if (!projectChoices().length) { $('project-new').hidden = false; $('project-name').focus(); }
+  });
+  $('project-close').addEventListener('click', () => { pickedProject = null; renderProjects(); });
+
+  // Makes the typed project, picks it, and closes the "new" row.
+  function addTypedProject() {
+    const project = GrindStorage.addProject($('project-name').value);
+    if (!project) { $('project-name').focus(); return; }
+    pickedProject = project.id;
+    $('project-name').value = '';
+    $('project-new').hidden = true;
+    renderProjects();
+  }
+  $('project-add').addEventListener('click', addTypedProject);
+  // Return key in the name box adds the project (instead of saving the whole log).
+  $('project-name').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); addTypedProject(); }
+  });
+
   function selectType(id) {
     selectedType = id;
     updateForm();
@@ -564,6 +638,10 @@
     let wheelStart = null;
     $('note').value = entry ? entry.note || '' : '';
     showNote(!!(entry && entry.note));
+    pickedProject = entry && entry.project ? entry.project : null;
+    $('project-name').value = '';
+    $('project-new').hidden = true;
+    showProjects(!!pickedProject);
     $('entry-date').value = entry ? entry.date : currentDay();
     $('entry-date').max = D.todayKey();
 
@@ -618,6 +696,9 @@
       $('custom-wheels').hidden = !customMode;
     }
     $('amount-session').hidden = !activity || (activity.unit !== 'session' && activity.unit !== 'check');
+    // Small wins don't take a project, so hide the project link for them.
+    if (activity && activity.unit === 'check') { $('project-box').hidden = true; $('project-toggle').hidden = true; }
+    else if ($('project-box').hidden) $('project-toggle').hidden = false;
     updatePreview();
   }
 
@@ -674,7 +755,12 @@
       if (!sure) return;
     }
 
-    const fields = { date, type: selectedType, amount, note: $('note').value.trim() };
+    // Typed a new project name but didn't tap Add? Count it as picked.
+    if (!$('project-box').hidden && !$('project-new').hidden && $('project-name').value.trim()) addTypedProject();
+    // Small wins never get a project (they stay off the Stats charts).
+    const act = S.getActivity(selectedType);
+    const project = act && act.unit !== 'check' ? pickedProject : null;
+    const fields = { date, type: selectedType, amount, note: $('note').value.trim(), project };
     const before = snapshot();
     if (editingId) GrindStorage.updateEntry(editingId, fields);
     else GrindStorage.addEntry(fields);

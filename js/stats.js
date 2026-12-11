@@ -96,7 +96,10 @@
     body.appendChild(vsCard);
 
     // --- Where your points come from (donut) ---
-    body.appendChild(pieCard(entries, today));
+    // --- Projects bar (small, right under the pie; follows its range) ---
+    const projects = projectCard();
+    body.appendChild(pieCard(entries, today, projects));
+    body.appendChild(projects.el);
 
 
     // --- Totals table ---
@@ -147,7 +150,7 @@
      and CSS animates the change.                                       */
   const PIE_R = 15.9155;
 
-  function pieCard(entries, today) {
+  function pieCard(entries, today, projects) {
     const c = el('div', 'card');
     const head = el('div', 'pie-head');
     head.appendChild(el('div', 'card-label', 'Points by activity'));
@@ -232,6 +235,8 @@
         }
       });
 
+      if (projects) projects.update(entries, from, today, range.label);
+
       center.innerHTML = '';
       center.appendChild(el('div', 'pie-total', total ? GrindApp.formatPoints(total) : '0'));
       center.appendChild(el('div', 'pie-total-label', 'points'));
@@ -256,6 +261,68 @@
     // Draw after the card is on screen so the slices animate in.
     requestAnimationFrame(() => requestAnimationFrame(update));
     return c;
+  }
+
+  /* ---------------- Projects bar ----------------
+     One thin bar split into sections, one per project, each as wide as
+     its share of project points. A tiny key underneath: dot, name, %.
+     Uses the same range as the pie (the pie calls update()). Hides
+     itself when no projects were logged in that range, so Stats stays
+     clean if you never use projects.
+     More than 5 projects? The smallest ones are lumped into "Other".  */
+  const MAX_PROJECT_ROWS = 5;
+
+  function projectCard() {
+    const c = el('div', 'card proj-card');
+    c.hidden = true;
+    const head = el('div', 'pie-head');
+    const title = el('div', 'card-label', 'Projects');
+    const rangeText = el('div', 'proj-range muted');
+    head.append(title, rangeText);
+    const bar = el('div', 'proj-bar');
+    bar.setAttribute('role', 'img');
+    const key = el('ul', 'proj-key');
+    c.append(head, bar, key);
+
+    // Shades of the accent color, like the pie, but with bigger steps:
+    // a thin bar needs more contrast to tell the sections apart.
+    const MIX = [100, 66, 44, 30, 20];
+    const shade = i => 'color-mix(in srgb, var(--accent) ' + MIX[Math.min(i, MIX.length - 1)] + '%, var(--surface-2))';
+
+    function update(entries, from, to, label) {
+      let rows = S.pointsByProject(entries, from, to);
+      c.hidden = !rows.length;
+      if (!rows.length) return;
+      if (rows.length > MAX_PROJECT_ROWS) {
+        const rest = rows.slice(MAX_PROJECT_ROWS - 1);
+        rows = rows.slice(0, MAX_PROJECT_ROWS - 1).concat([{
+          id: 'other', name: 'Other (' + rest.length + ')',
+          points: rest.reduce((sum, r) => sum + r.points, 0),
+          share: rest.reduce((sum, r) => sum + r.share, 0),
+        }]);
+      }
+      const pcts = wholePercents(rows.map(r => r.share));
+      rangeText.textContent = label;
+
+      bar.innerHTML = '';
+      key.innerHTML = '';
+      rows.forEach((r, i) => {
+        const seg = el('span');
+        seg.style.background = shade(i);
+        seg.style.width = '0%'; // grows to its share (animated by CSS)
+        bar.appendChild(seg);
+        requestAnimationFrame(() => requestAnimationFrame(() => { seg.style.width = (r.share * 100) + '%'; }));
+
+        const li = el('li');
+        const dot = el('i');
+        dot.style.background = shade(i);
+        li.append(dot, el('span', 'proj-name', r.name), el('b', '', pcts[i] + '%'));
+        key.appendChild(li);
+      });
+      bar.setAttribute('aria-label', rows.map((r, i) => r.name + ' ' + pcts[i] + '%').join(', '));
+    }
+
+    return { el: c, update };
   }
 
   // Turns shares (0.4167, 0.25, ...) into whole percents that still add

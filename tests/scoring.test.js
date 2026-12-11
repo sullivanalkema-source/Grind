@@ -562,6 +562,42 @@
     equal(S.validateAmount('gym', undefined).ok, true);
   });
 
+  /* ================= PROJECTS ================= */
+
+  test('Projects: shares split only the points that have a project', () => {
+    S.setProfile({ projects: [{ id: 'p_a', name: 'Science fair' }, { id: 'p_b', name: 'ACT book' }] });
+    try {
+      const a = Object.assign(work(90), { project: 'p_a' });   // 30 pts
+      const b = Object.assign(work(30), { project: 'p_b' });   // 10 pts
+      const none = work(60);                                     // 20 pts, no project: left out
+      const rows = S.pointsByProject([a, b, none]);
+      equal(rows.length, 2);
+      equal(rows[0].name, 'Science fair');
+      close(rows[0].points, 30);
+      close(rows[0].share, 0.75);
+      close(rows[1].share, 0.25);
+    } finally { S.setProfile(null); }
+  });
+
+  test('Projects: no projects logged -> empty list; range is respected; score unchanged', () => {
+    S.setProfile({ projects: [{ id: 'p_a', name: 'Essay' }] });
+    try {
+      equal(S.pointsByProject([work(60), gym()]).length, 0);
+      const old = Object.assign(work(60, '2026-11-01'), { project: 'p_a' });
+      equal(S.pointsByProject([old], '2026-12-01', '2026-12-31').length, 0);
+      equal(S.pointsByProject([old], '2026-11-01', '2026-11-30').length, 1);
+      // Tagging a log with a project never changes the day's score.
+      close(S.dayScore([Object.assign(work(60), { project: 'p_a' })]), S.dayScore([work(60)]));
+    } finally { S.setProfile(null); }
+  });
+
+  test('Projects: a log pointing at an unknown project is ignored', () => {
+    S.setProfile({ projects: [] });
+    try {
+      equal(S.pointsByProject([Object.assign(work(60), { project: 'p_gone' })]).length, 0);
+    } finally { S.setProfile(null); }
+  });
+
   test('Sanity warnings at 20+ hours and 50+ miles (still allowed)', () => {
     const big = S.validateAmount('study', 20 * 60);
     equal(big.ok, true);

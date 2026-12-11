@@ -31,7 +31,7 @@ const GrindScoring = (function () {
     // schoolDays starts empty here so the tests score every day out of 100.
     // The app's saved settings start with Mon–Fri (see storage.js).
     return { difficulty: config.defaultDifficulty, customPoints: {}, customActivities: [], hidden: [], shown: [], smallWinsCap: null,
-             schoolDays: [], schoolTarget: config.defaultSchoolTarget || 70, offSchool: [] };
+             schoolDays: [], schoolTarget: config.defaultSchoolTarget || 70, offSchool: [], projects: [] };
   }
   let profile = defaultProfile();
   function setProfile(p) { profile = Object.assign(defaultProfile(), p || {}); }
@@ -375,6 +375,34 @@ const GrindScoring = (function () {
     return rows.sort((a, b) => b.points - a.points);
   }
 
+  /* ---------------- Points by project ----------------
+     For the "Projects" bar on Stats. A project is just a label you can
+     put on a log (entry.project = a project id, e.g. 'p_k3x9'). It never
+     changes your score: the same points still count toward the activity
+     in the pie chart. This only answers "of the points I put into
+     projects, what share went to each one?"
+     - Points are measured exactly like the pie (same small-wins cap,
+       same difficulty rate), so the two always agree.
+     - Logs with no project are left out, so the shares add up to 100%
+       across your projects only.
+     - Archived projects still count: their history stays true.
+     Returns [{ id, name, points, share }], biggest first.              */
+  function pointsByProject(entries, fromKey = '0000-00-00', toKey = '9999-99-99') {
+    const names = new Map((profile.projects || []).map(p => [p.id, p.name]));
+    const inRange = entries.filter(e => e.date >= fromKey && e.date <= toKey);
+    const totals = new Map(); // project id -> points
+    Object.values(groupByDate(inRange)).forEach(day => cappedPoints(day).forEach(({ entry, points }) => {
+      const activity = getActivity(entry.type);
+      if (!entry.project || !names.has(entry.project)) return; // no project (or a deleted one)
+      if (activity && activity.unit === 'check') return;       // small wins stay out, like the pie
+      totals.set(entry.project, (totals.get(entry.project) || 0) + points);
+    }));
+    const rows = [...totals].filter(([, pts]) => pts > 0).map(([id, points]) => ({ id, name: names.get(id), points }));
+    const total = rows.reduce((sum, r) => sum + r.points, 0);
+    rows.forEach(r => { r.share = r.points / total; });
+    return rows.sort((a, b) => b.points - a.points);
+  }
+
 
   /* ---------------- Badges ---------------- */
 
@@ -500,7 +528,7 @@ const GrindScoring = (function () {
     weekScoreFromDays, weekSummary,
     colorFor,
     isStreakDay, superThreshold, currentStreak, longestStreak, bestDay, bestWeek,
-    totalHours, totalMiles, totalAmount, pointsByActivity, badges,
+    totalHours, totalMiles, totalAmount, pointsByActivity, pointsByProject, badges,
     validateAmount,
   };
 })();
