@@ -97,7 +97,7 @@ const GRIND_CONFIG = {
     { id: 'gym',      label: 'Gym',         category: 'gym',    unit: 'session',  points: 20, word: 'lift', color: '#ff7a45', icon: 'dumbbell' },    // 20 points per gym session
     { id: 'run',      label: 'Run',         category: 'run',    unit: 'distance', points: 10, color: '#3ee08a', icon: 'shoe' }, // 10 points per mile
     { id: 'reading',  label: 'Reading',     category: 'reading', unit: 'count',   points: 3 / 5, word: 'page', color: '#ffd23f', icon: 'book', quick: [10, 20, 30, 50] }, // 3 points per 5 pages (0.6 per page)
-    { id: 'coding',   label: 'Projects',    category: 'work',   unit: 'time',     points: 20, color: '#22d3ee', icon: 'code' },     // coding, building, creative projects
+    { id: 'coding',   label: 'Projects',    category: 'work',   unit: 'time',     points: 20, color: '#22d3ee', icon: 'code', projects: true },     // coding, building, creative projects. projects: true = tapping it opens the project picker
     { id: 'job',      label: 'Job shift',   category: 'job',    unit: 'time',     points: 10, color: '#94a3b8', icon: 'briefcase' },
     { id: 'practice', label: 'Practice',    category: 'sport',  unit: 'time',     points: 20, color: '#e11d48', icon: 'whistle' },  // team / sport practice
 

@@ -550,8 +550,9 @@
   $('note-toggle').addEventListener('click', () => { showNote(true); $('note').focus(); });
 
   /* ---------------- Picking a project (optional) ----------------
-     "+ Project" opens a small box inside the same sheet: one chip per
-     project, plus "+ New" to make one on the spot. Tap a chip to pick
+     Tapping the Projects activity opens a small box right under the
+     activity buttons (same sheet): one chip per project, plus "+ New"
+     to make one on the spot. Other activities never show it. Tap a chip to pick
      it, tap it again (or "None") to clear it. The log still counts for
      its activity exactly as before; the project is just a label.     */
   let pickedProject = null; // a project id, or null for "no project"
@@ -594,16 +595,17 @@
     $('project-close').hidden = !pickedProject;
   }
 
+  // Only activities marked projects: true in config.js (the Projects one) get a project.
+  const takesProject = a => !!(a && a.projects);
+
   function showProjects(show) {
+    const wasHidden = $('project-box').hidden;
     $('project-box').hidden = !show;
-    $('project-toggle').hidden = show;
-    if (show) renderProjects();
+    if (!show || !wasHidden) return;
+    // No projects yet? Show the "new project" box right away.
+    $('project-new').hidden = projectChoices().length > 0;
+    renderProjects();
   }
-  $('project-toggle').addEventListener('click', () => {
-    showProjects(true);
-    // No projects yet? Jump straight to typing the first one.
-    if (!projectChoices().length) { $('project-new').hidden = false; $('project-name').focus(); }
-  });
   $('project-close').addEventListener('click', () => { pickedProject = null; renderProjects(); });
 
   // Makes the typed project, picks it, and closes the "new" row.
@@ -640,8 +642,7 @@
     showNote(!!(entry && entry.note));
     pickedProject = entry && entry.project ? entry.project : null;
     $('project-name').value = '';
-    $('project-new').hidden = true;
-    showProjects(!!pickedProject);
+    $('project-box').hidden = true; // updateForm() opens it for the Projects activity
     $('entry-date').value = entry ? entry.date : currentDay();
     $('entry-date').max = D.todayKey();
 
@@ -696,9 +697,7 @@
       $('custom-wheels').hidden = !customMode;
     }
     $('amount-session').hidden = !activity || (activity.unit !== 'session' && activity.unit !== 'check');
-    // Small wins don't take a project, so hide the project link for them.
-    if (activity && activity.unit === 'check') { $('project-box').hidden = true; $('project-toggle').hidden = true; }
-    else if ($('project-box').hidden) $('project-toggle').hidden = false;
+    showProjects(takesProject(activity));
     updatePreview();
   }
 
@@ -757,9 +756,8 @@
 
     // Typed a new project name but didn't tap Add? Count it as picked.
     if (!$('project-box').hidden && !$('project-new').hidden && $('project-name').value.trim()) addTypedProject();
-    // Small wins never get a project (they stay off the Stats charts).
-    const act = S.getActivity(selectedType);
-    const project = act && act.unit !== 'check' ? pickedProject : null;
+    // Only the Projects activity keeps a project; switching to another activity drops it.
+    const project = takesProject(S.getActivity(selectedType)) ? pickedProject : null;
     const fields = { date, type: selectedType, amount, note: $('note').value.trim(), project };
     const before = snapshot();
     if (editingId) GrindStorage.updateEntry(editingId, fields);

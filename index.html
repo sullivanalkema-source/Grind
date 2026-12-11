@@ -265,6 +265,21 @@
     <div class="field-label">Activity</div>
     <div class="type-grid" id="type-grid"><!-- buttons built from config.js --></div>
 
+    <!-- Which project? Only shows when you tap the Projects activity
+         (activities with projects: true in config.js). Same sheet, no new screen. -->
+    <div class="project-box" id="project-box" hidden>
+      <div class="project-head">
+        <span class="field-label">Which project? <span class="optional">optional</span></span>
+        <button type="button" class="text-btn project-close" id="project-close">Clear</button>
+      </div>
+      <!-- One chip per project (built by today.js), plus "+ New" -->
+      <div class="project-chips" id="project-chips"></div>
+      <div class="project-new" id="project-new" hidden>
+        <input type="text" id="project-name" maxlength="30" placeholder="e.g. Science fair" autocomplete="off" enterkeyhint="done">
+        <button type="button" class="secondary-btn" id="project-add">Add</button>
+      </div>
+    </div>
+
     <!-- Amount: quick buttons + a Custom button that opens scroll wheels
          (like the iPhone alarm clock). Used for time, miles and counts like
          pages; today.js sets the buttons and wheels for each activity. -->
@@ -282,26 +297,8 @@
     <label class="field-label" for="entry-date">Date</label>
     <input type="date" id="entry-date">
 
-    <!-- Project + note: two small links, tucked away until you want them.
-         Tapping "+ Project" opens a little box right here (not a new screen). -->
-    <div class="form-links">
-      <button type="button" class="text-btn note-toggle" id="project-toggle">+ Project</button>
-      <button type="button" class="text-btn note-toggle" id="note-toggle">+ Add a note</button>
-    </div>
-
-    <div class="project-box" id="project-box" hidden>
-      <div class="project-head">
-        <span class="field-label">Project <span class="optional">optional</span></span>
-        <button type="button" class="text-btn project-close" id="project-close">None</button>
-      </div>
-      <!-- One chip per project (built by today.js), plus "+ New" -->
-      <div class="project-chips" id="project-chips"></div>
-      <div class="project-new" id="project-new" hidden>
-        <input type="text" id="project-name" maxlength="30" placeholder="e.g. Science fair" autocomplete="off" enterkeyhint="done">
-        <button type="button" class="secondary-btn" id="project-add">Add</button>
-      </div>
-    </div>
-
+    <!-- Note: small and tucked away until you want it -->
+    <button type="button" class="text-btn note-toggle" id="note-toggle">+ Add a note</button>
     <input type="text" id="note" maxlength="80" placeholder="Note, e.g. Chem chapter 7" autocomplete="off" hidden>
 
     <div class="preview" id="preview"></div>

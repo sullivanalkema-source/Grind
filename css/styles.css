@@ -1028,11 +1028,9 @@ input:focus { outline: none; border-color: var(--ink); }
 .day-pick.selected { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 
 /* ---------------- Projects ----------------
-   Log form: "+ Project" and "+ Add a note" sit side by side; the
-   project box opens right below them, inside the same sheet.        */
-.form-links { display: flex; justify-content: center; gap: 22px; margin-top: 12px; }
-.form-links .note-toggle { display: inline-block; margin: 0; min-height: 36px; }
-.project-box { margin-top: 10px; padding: 10px 12px 12px; border-radius: 16px; background: var(--bg); }
+   Log form: the project box opens right under the activity buttons
+   when you tap the Projects activity, inside the same sheet.        */
+.project-box { margin-top: 12px; padding: 10px 12px 12px; border-radius: 16px; background: var(--bg); }
 .project-head { display: flex; align-items: center; justify-content: space-between; }
 .project-head .field-label { margin: 0; }
 .project-head .optional { font-weight: 500; opacity: 0.7; margin-left: 4px; }
