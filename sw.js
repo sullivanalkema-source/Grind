@@ -13,7 +13,7 @@
    in localStorage), so changing this never touches your data.
    ===================================================================== */
 
-const VERSION = 'v25';
+const VERSION = 'v26';
 const CACHE = 'grind-score-' + VERSION;
 
 // Every file the app needs to run offline.

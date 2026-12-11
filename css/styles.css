@@ -835,8 +835,10 @@ input.cap-input[type] { width: 64px; display: inline-block; margin: 0 2px; }
 
 .field-label { display: block; margin: 16px 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
 
-.type-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
-.type-grid .type-btn { flex-direction: column; gap: 5px; aspect-ratio: 1; min-height: 0; font-size: 12px; line-height: 1.1; padding: 6px 3px; }
+/* Activity buttons: 3 across, so the built-in 6 sit in two rows of 3 (Sully's pick).
+   Slightly wider than tall so the two rows don't push Time off the screen. */
+.type-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.type-grid .type-btn { flex-direction: column; gap: 6px; aspect-ratio: 1.35; min-height: 0; font-size: 14px; line-height: 1.1; padding: 6px 4px; }
 .type-btn { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .type-btn .act-icon { width: 22px; height: 22px; color: var(--act); }
 .type-btn, .chip {
