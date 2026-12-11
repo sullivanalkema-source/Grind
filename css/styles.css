@@ -1026,3 +1026,45 @@ input:focus { outline: none; border-color: var(--ink); }
   font-size: 13px; font-weight: 700; padding: 10px 0; border-radius: 12px; cursor: pointer;
 }
 .day-pick.selected { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+/* ---------------- Projects ----------------
+   Log form: "+ Project" and "+ Add a note" sit side by side; the
+   project box opens right below them, inside the same sheet.        */
+.form-links { display: flex; justify-content: center; gap: 22px; margin-top: 12px; }
+.form-links .note-toggle { display: inline-block; margin: 0; min-height: 36px; }
+.project-box { margin-top: 10px; padding: 10px 12px 12px; border-radius: 16px; background: var(--bg); }
+.project-head { display: flex; align-items: center; justify-content: space-between; }
+.project-head .field-label { margin: 0; }
+.project-head .optional { font-weight: 500; opacity: 0.7; margin-left: 4px; }
+.project-close { min-height: 36px; padding: 0 4px; font-size: 14px; color: var(--muted); }
+.project-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+.project-chip {
+  min-height: 40px; padding: 0 14px; max-width: 100%;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface-2); color: var(--ink);
+  font-weight: 600; font-size: 15px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.project-chip.selected { border-color: var(--theme, var(--accent)); background: var(--theme, var(--accent)); color: var(--on-theme, var(--on-accent)); }
+.project-chip.new { background: none; border-style: dashed; color: var(--muted); }
+.project-new { display: flex; gap: 8px; margin-top: 8px; }
+.project-new input[type="text"] { flex: 1; min-width: 0; min-height: 46px; font-size: 16px; }
+.project-new .secondary-btn { width: auto; min-height: 46px; padding: 0 16px; margin: 0; }
+
+/* Stats: the thin project bar under the pie */
+.proj-range { font-size: 12px; font-weight: 600; }
+.proj-bar { display: flex; gap: 3px; height: 14px; margin-top: 12px; border-radius: 7px; overflow: hidden; background: var(--surface-2); }
+.proj-bar span { display: block; height: 100%; min-width: 4px; transition: width 0.7s cubic-bezier(.25, .8, .25, 1); }
+.proj-key { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; margin: 10px 0 0; padding: 0; }
+.proj-key li { display: flex; align-items: center; gap: 6px; font-size: 13px; font-variant-numeric: tabular-nums; min-width: 0; }
+.proj-key i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.proj-name { font-weight: 600; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.proj-key b { color: var(--muted); font-weight: 600; }
+
+/* Settings: Manage projects */
+.proj-list { display: grid; }
+.proj-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
+.proj-row:first-child { border-top: 0; }
+.proj-row input[type="text"] { flex: 1; min-width: 0; min-height: 42px; font-size: 16px; }
+.proj-row.archived input[type="text"] { color: var(--muted); }
+.proj-row .text-btn { min-height: 42px; padding: 0 6px; font-size: 14px; flex: none; }

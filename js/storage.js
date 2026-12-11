@@ -32,7 +32,7 @@ const GrindStorage = (function () {
 
   function emptySettings() {
     return { difficulty: GRIND_CONFIG.defaultDifficulty, customPoints: {}, customActivities: [], hidden: [], shown: [], smallWinsCap: null, theme: GRIND_CONFIG.defaultTheme,
-             schoolDays: GRIND_CONFIG.defaultSchoolDays.slice(), schoolTarget: GRIND_CONFIG.defaultSchoolTarget, offSchool: [] };
+             schoolDays: GRIND_CONFIG.defaultSchoolDays.slice(), schoolTarget: GRIND_CONFIG.defaultSchoolTarget, offSchool: [], projects: [] };
   }
 
   // Keeps only settings that make sense (a broken backup can't break the app).
@@ -56,6 +56,12 @@ const GrindStorage = (function () {
     if (Array.isArray(raw.schoolDays)) clean.schoolDays = [...new Set(raw.schoolDays.filter(d => Number.isInteger(d) && d >= 0 && d <= 6))];
     if (typeof raw.schoolTarget === 'number' && raw.schoolTarget >= 10 && raw.schoolTarget <= 200) clean.schoolTarget = raw.schoolTarget;
     if (Array.isArray(raw.offSchool)) clean.offSchool = raw.offSchool.filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(-400);
+    // Projects: [{ id: 'p_xxxx', name: 'Science fair', archived: false }]
+    if (Array.isArray(raw.projects)) {
+      clean.projects = raw.projects
+        .filter(p => p && typeof p.id === 'string' && typeof p.name === 'string' && p.name.trim())
+        .map(p => ({ id: p.id, name: p.name.trim().slice(0, 30), archived: !!p.archived }));
+    }
     return clean;
   }
 
@@ -107,6 +113,7 @@ const GrindStorage = (function () {
   function addEntry(fields) {
     const entry = {
       id: newId(), date: fields.date, type: fields.type, amount: fields.amount, note: fields.note || '',
+      project: fields.project || undefined, // optional project id (left off when you skip it)
       rate: GrindScoring.rateFor(fields.type), // locked in at today's difficulty
       createdAt: new Date().toISOString(),
     };
@@ -121,6 +128,8 @@ const GrindStorage = (function () {
     // Changing the type means a new rate; just fixing the amount keeps the old one.
     if (fields.type !== entry.type) entry.rate = GrindScoring.rateFor(fields.type);
     Object.assign(entry, { date: fields.date, type: fields.type, amount: fields.amount, note: fields.note || '' });
+    if (fields.project) entry.project = fields.project;
+    else delete entry.project; // you cleared the project
     save();
     return entry;
   }
@@ -206,6 +215,36 @@ const GrindStorage = (function () {
     } catch (e) {}
   }
 
+  /* ---------------- Projects ----------------
+     Optional labels you can put on a log ("Science fair", "ACT book").
+     They live in settings.projects; each log stores just the id.     */
+
+  function projects() {
+    return settings().projects;
+  }
+
+  // Adds a project by name and returns it. If one with the same name
+  // already exists (any capitals), that one is returned instead, and
+  // brought back if it was archived. So you can't make duplicates.
+  function addProject(name) {
+    const clean = String(name || '').trim().replace(/\s+/g, ' ').slice(0, 30);
+    if (!clean) return null;
+    const list = projects();
+    const same = list.find(p => p.name.toLowerCase() === clean.toLowerCase());
+    if (same) {
+      if (same.archived) updateSettings({ projects: list.map(p => p.id === same.id ? Object.assign({}, p, { archived: false }) : p) });
+      return projects().find(p => p.id === same.id);
+    }
+    const project = { id: 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: clean, archived: false };
+    updateSettings({ projects: list.concat([project]) });
+    return project;
+  }
+
+  // Changes one project, e.g. updateProject(id, { name: 'New name' }) or { archived: true }.
+  function updateProject(id, patch) {
+    updateSettings({ projects: projects().map(p => p.id === id ? Object.assign({}, p, patch) : p) });
+  }
+
   // True if data is actually being saved to the device.
   function isAvailable() {
     load();
@@ -214,7 +253,7 @@ const GrindStorage = (function () {
 
   return {
     load, save, entries, addEntry, updateEntry, deleteEntry, isAvailable, normalize, emptyData, KEY,
-    settings, updateSettings,
+    settings, updateSettings, projects, addProject, updateProject,
     exportText, markBackedUp, parseBackup, replaceAll, resetAll, getTimer, setTimer,
   };
 })();

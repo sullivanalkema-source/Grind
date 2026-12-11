@@ -318,11 +318,50 @@
 
   /* ---------------- Start ---------------- */
 
+  /* ---------------- Manage projects ----------------
+     Rename a project by editing its name. Archive hides it from the
+     log form's picker but keeps it in your history (and the Stats bar),
+     so old logs still show where the time went. Restore brings it back. */
+  function renderProjects() {
+    const list = $('proj-list');
+    list.innerHTML = '';
+    const all = GrindStorage.projects();
+    if (!all.length) {
+      list.appendChild(el('p', 'settings-note muted', 'No projects yet. Tap "+ Project" when you log something.'));
+      return;
+    }
+    // Active ones first, archived ones at the bottom.
+    all.slice().sort((a, b) => a.archived - b.archived).forEach(p => {
+      const row = el('div', 'proj-row' + (p.archived ? ' archived' : ''));
+      const name = el('input');
+      name.type = 'text';
+      name.maxLength = 30;
+      name.value = p.name;
+      name.setAttribute('aria-label', 'Project name');
+      name.addEventListener('change', () => {
+        const clean = name.value.trim().replace(/\s+/g, ' ');
+        if (!clean) { name.value = p.name; return; } // a blank name isn't allowed
+        GrindStorage.updateProject(p.id, { name: clean });
+        GrindApp.refresh();
+      });
+      const btn = el('button', 'text-btn', p.archived ? 'Restore' : 'Archive');
+      btn.type = 'button';
+      btn.addEventListener('click', () => {
+        GrindStorage.updateProject(p.id, { archived: !p.archived });
+        renderProjects();
+        GrindApp.refresh();
+      });
+      row.append(name, btn);
+      list.appendChild(row);
+    });
+  }
+
   function renderAll() {
     renderThemes();
     renderSchool();
     renderDifficulty();
     renderActivities();
+    renderProjects();
   }
   // Redraw whenever Settings opens (the gear, top-right on every tab).
   $('settings-btn').addEventListener('click', () => { closeAddForm(); renderAll(); });
