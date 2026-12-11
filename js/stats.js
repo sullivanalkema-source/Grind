@@ -111,7 +111,10 @@
     const tbody = el('tbody');
     // One row per category that's tracked in hours (Work, Reading, ... from config.js)
     GRIND_CONFIG.categories
+      // Skip a category whose activities are all switched off (like Job,
+      // an extra) unless you've logged hours in it before.
       .filter(cat => GRIND_CONFIG.activities.some(act => act.category === cat.id && act.unit === 'time'))
+      .filter(cat => GRIND_CONFIG.activities.some(act => act.category === cat.id && act.unit === 'time' && S.isOn(act)) || S.totalHours(entries, cat.id) > 0)
       .forEach(cat => addRow(tbody, cat.label + ' hours', [
         S.totalHours(entries, cat.id, thisMonday, today),
         S.totalHours(entries, cat.id, monthStart, today),
